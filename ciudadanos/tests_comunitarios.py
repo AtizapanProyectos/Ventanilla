@@ -73,6 +73,13 @@ class ComunitariosTests(TestCase):
         self.assertFalse(Cita.objects.filter(solicitud=ultimo.solicitud).exists())
         self.assertEqual(Cita.objects.filter(turno_social__sede=self.sede,fecha=self.hoy).count(),5)
 
+    def test_registro_sin_curp_no_duplica_al_reenviar(self):
+        primero=self.iniciar_menor(curp='')
+        segundo=self.iniciar_menor(curp='')
+        self.assertEqual(primero.pk,segundo.pk)
+        self.assertEqual(self.usuario.personas_sociales.count(),1)
+        self.assertEqual(RegistroInfantil.objects.filter(solicitud__ciudadano=self.usuario).count(),1)
+
     def test_inscripcion_originales_contactos_fotografia_y_cascada(self):
         datos=self.datos_menor()
         datos.update(revisar_salud=True,no_enfermo=True,alta_medica=True,informar_contagios=True,

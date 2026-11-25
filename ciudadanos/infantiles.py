@@ -72,7 +72,8 @@ def iniciar(request, tramite, registro=None):
             if not error:
                 if persona is None:
                     clave = f'infantil:{datos["curp"]}' if datos['curp'] else uuid4().hex
-                    persona = personas.filter(clave=clave).first()
+                    persona = personas.filter(curp__iexact=datos['curp']).first() if datos['curp'] else personas.filter(
+                        nombre__iexact=datos['nombre'],fecha_nacimiento=formulario.cleaned_data['fecha_nacimiento']).first()
                     if persona is None:
                         persona = PersonaSocial(responsable=request.user, clave=clave)
                 if registro is None and persona.pk:
