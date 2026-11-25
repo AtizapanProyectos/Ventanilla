@@ -119,6 +119,8 @@ class Tramite(models.Model):
     )
     es_servicio_social = models.BooleanField('Servicio social estudiantil', default=False)
     es_alta_proveedor = models.BooleanField('Alta de proveedor', default=False)
+    servicio_estancia = models.CharField(max_length=12, blank=True, choices=[('cita', 'Cita en estancia infantil'), ('inscripcion', 'Inscripción a estancia infantil')])
+    es_adulto_mayor = models.BooleanField('Procuraduría del Adulto Mayor', default=False)
     servicio_procuraduria = models.CharField(max_length=15, blank=True, choices=[
         ('socioeconomico', 'Estudio Socioeconómico'), ('psicologia', 'Consulta Psicológica'),
     ])
@@ -187,6 +189,8 @@ class Solicitud(models.Model):
             ('revisar_procuraduria', 'Puede revisar documentos de Procuraduría Social'),
             ('atender_socioeconomico', 'Puede atender estudios socioeconómicos'),
             ('atender_psicologia', 'Puede atender consultas psicológicas'),
+            ('atender_estancias', 'Puede atender citas e inscripciones de estancias infantiles'),
+            ('atender_adulto_mayor', 'Puede atender citas jurídicas de Adultos Mayores'),
         ]
 
     def save(self, *args, **kwargs):
@@ -245,10 +249,12 @@ class ArchivoRequisito(models.Model):
 
 class Cita(models.Model):
     ESTADO_CITA_CHOICES = [
+        ('Pendiente', 'Pendiente de confirmación'),
         ('Programada', 'Programada'),
         ('Atendida', 'Atendida'),
         ('Cancelada', 'Cancelada'),
         ('Reprogramada', 'Reprogramada'),
+        ('No asistió', 'No asistió'),
     ]
 
     # --- RELACIONES ---
@@ -481,6 +487,9 @@ class SedeSocial(models.Model):
     nombre = models.CharField(max_length=200)
     direccion = models.CharField('dirección', max_length=350)
     activa = models.BooleanField(default=True)
+    telefono = models.CharField('teléfono', max_length=60, blank=True)
+    mapa = models.URLField('ubicación en mapa', blank=True)
+    limite_diario = models.PositiveSmallIntegerField('límite de citas por día (0 sin límite)', default=0)
 
     def __str__(self):
         return self.nombre
@@ -496,12 +505,16 @@ class HorarioSocial(models.Model):
     cupo = models.PositiveSmallIntegerField(default=1)
 
     def clean(self):
-        if not self.tramite_id or not self.sede_id or self.inicio is None or self.fin is None:
+        if not self.tramite_id or not self.sede_id or self.dia is None or self.inicio is None or self.fin is None:
             return
-        if not self.tramite.servicio_procuraduria:
-            raise ValidationError('Selecciona un trámite de Procuraduría Social.')
+        if not (self.tramite.servicio_procuraduria or self.tramite.servicio_estancia or self.tramite.es_adulto_mayor):
+            raise ValidationError('Selecciona un trámite de Procuraduría Social o Estancias Infantiles.')
         if self.fin <= self.inicio or not self.duracion or not self.cupo:
             raise ValidationError('Revisa horario, duración y cupo.')
+        if self.tramite.es_adulto_mayor:
+            from datetime import time
+            if self.dia > 4 or self.inicio < time(9) or self.fin > time(14) or self.duracion != 50:
+                raise ValidationError('Adultos Mayores: lunes a viernes, de 09:00 a 14:00, citas de 50 minutos.')
         similares = type(self).objects.filter(
             tramite=self.tramite, sede=self.sede, dia=self.dia,
             inicio__lt=self.fin, fin__gt=self.inicio,
@@ -557,4 +570,89 @@ class AtencionSocial(models.Model):
     funcionario = models.ForeignKey(Ciudadano, on_delete=models.SET_NULL, null=True)
     word = models.BinaryField(null=True, blank=True)
     pdf = models.BinaryField(null=True, blank=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+
+class BloqueoAgenda(models.Model):
+    sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE, null=True, blank=True)
+    funcionario = models.ForeignKey(Ciudadano, on_delete=models.CASCADE, null=True, blank=True)
+    desde = models.DateField()
+    hasta = models.DateField()
+    motivo = models.CharField(max_length=200)
+
+    class Meta:
+        verbose_name = 'día inhábil o suspensión'
+        verbose_name_plural = 'días inhábiles, vacaciones y suspensiones'
+
+    def clean(self):
+        if self.desde and self.hasta and self.hasta < self.desde:
+            raise ValidationError('La fecha final debe ser posterior a la inicial.')
+
+    def __str__(self):
+        return f'{self.desde} a {self.hasta} · {self.motivo}'
+
+
+class RegistroInfantil(models.Model):
+    solicitud = models.OneToOneField(Solicitud, on_delete=models.CASCADE, related_name='registro_infantil')
+    datos = models.JSONField(default=dict)
+    sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE)
+    grupo = models.CharField('grupo o sala', max_length=100, blank=True)
+    titular_sala = models.CharField('titular de sala o grupo', max_length=200, blank=True)
+    estado = models.CharField(max_length=15, default='Por atender', choices=[('Por atender', 'Por atender'), ('Observado', 'Requiere corrección'), ('Inscrito', 'Inscrito')])
+    observaciones = models.TextField(blank=True)
+    fecha_inscripcion = models.DateField(null=True, blank=True)
+    funcionario = models.ForeignKey(Ciudadano, on_delete=models.SET_NULL, null=True, blank=True)
+    expediente_pdf = models.BinaryField(null=True, blank=True)
+    expediente_word = models.BinaryField(null=True, blank=True)
+
+
+class ContactoInfantil(models.Model):
+    registro = models.ForeignKey(RegistroInfantil, on_delete=models.CASCADE, related_name='contactos')
+    nombre = models.CharField(max_length=200)
+    parentesco = models.CharField(max_length=100)
+    domicilio = models.CharField(max_length=400)
+    telefono = models.CharField('teléfono celular', max_length=25)
+    puede_recoger = models.BooleanField('autorizado para ingresar y recoger al menor', default=False)
+    emergencia = models.BooleanField('contacto de emergencia', default=True)
+    foto = models.BinaryField(null=True, blank=True)
+    nombre_foto = models.CharField(max_length=255, blank=True)
+
+
+class FormatoEstancia(models.Model):
+    tipo = models.CharField(max_length=20, unique=True, choices=[
+        ('identificacion', 'Ficha de identificación del menor'), ('tutores', 'Datos de padres o tutores'),
+        ('contactos', 'Directorio de contactos de emergencia'), ('compromiso', 'Carta compromiso de salud'),
+        ('constancia', 'Constancia de inscripción'), ('recogida', 'Autorizados para recoger al menor'),
+        ('emergencias', 'Autorizados exclusivamente para emergencias'),
+    ])
+    nombre = models.CharField(max_length=255)
+    contenido = models.BinaryField()
+    mapeo_campos = models.JSONField(default=dict, blank=True, help_text='PDF rellenable: nombre del campo PDF → dato del expediente. En Word se utilizan marcadores como {{nombre}}.')
+
+    class Meta:
+        verbose_name = 'formato original de estancia'
+        verbose_name_plural = 'formatos originales de estancias'
+
+    def __str__(self):
+        return self.get_tipo_display()
+
+
+class DocumentoInfantil(models.Model):
+    registro = models.ForeignKey(RegistroInfantil, on_delete=models.CASCADE, related_name='documentos')
+    tipo = models.CharField(max_length=20)
+    nombre = models.CharField(max_length=255)
+    contenido = models.BinaryField()
+    es_generado = models.BooleanField(default=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('registro', 'tipo'), name='documento_infantil_unico')]
+
+
+class SolicitudAdultoMayor(models.Model):
+    solicitud = models.OneToOneField(Solicitud, on_delete=models.CASCADE, related_name='adulto_mayor')
+    datos = models.JSONField(default=dict)
+    requiere_valoracion = models.BooleanField(default=False)
+    estado = models.CharField(max_length=40, default='Pendiente de confirmación')
+    notas_personal = models.TextField(blank=True)
     actualizado = models.DateTimeField(auto_now=True)

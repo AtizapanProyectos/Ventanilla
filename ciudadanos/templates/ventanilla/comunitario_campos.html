@@ -1,0 +1,2 @@
+{{ form.non_field_errors }}
+<div class="dif-fields">{% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}<div class="dif-field{% if campo.errors %} dif-field-error{% endif %}"><label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %}<small>Opcional</small>{% endif %}</label>{{ campo }}{{ campo.errors }}</div>{% endif %}{% endfor %}</div>

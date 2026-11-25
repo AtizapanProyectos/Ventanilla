@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}"><link rel="stylesheet" href="{% static 'css/procuraduria.css' %}">
+<script defer src="{% static 'js/estancias.js' %}"></script>
+<main class="dif-shell social-start">
+  <a class="dif-back" href="{% url 'inicio' %}">← Servicios del DIF</a>
+  <header class="dif-hero"><p class="dif-kicker">Estancias infantiles</p><h1>{{ tramite.nombre }}</h1><p>Registra al menor y elige la estancia donde deseas recibir atención.</p></header>
+  {% if not registro %}<section class="dif-card social-persona"><div><h2>¿Ya registraste al menor?</h2><p>Recupera sus datos sin volver a capturarlos.</p></div><form method="get" class="social-selector"><div><label for="persona">Beneficiario</label><select name="persona" id="persona"><option value="nueva">Registrar a un menor</option>{% for p in personas %}<option value="{{ p.pk }}"{% if seleccion == p.pk|stringformat:'s' %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div><button class="dif-secondary">Seleccionar</button></form></section>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="social-registration" data-contactos-form>
+    {% csrf_token %}<input type="hidden" name="persona" value="{{ seleccion }}">
+    <section class="dif-card"><h2>Datos del menor y su familia</h2><p>La cuenta responsable es {{ user.nombre }} {{ user.apellidos }}. Recuperamos el domicilio y contacto disponibles.</p>{% if error %}<p class="dif-alert" role="alert">{{ error }}</p>{% endif %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}</section>
+    {% if contactos %}<section class="dif-card"><h2>Personas autorizadas y contactos de emergencia</h2><p>Se recomienda registrar al menos cinco contactos. Indica quién puede ingresar y recoger al menor y quién es contacto de emergencia. Las fotografías pueden completarse antes de finalizar la inscripción.</p>
+      {{ contactos.management_form }}{{ contactos.non_form_errors }}<div data-contactos>{% for contacto in contactos %}<fieldset class="social-documento"><legend>Persona autorizada {{ forloop.counter }}</legend>{% include 'ventanilla/comunitario_campos.html' with form=contacto %}{% if contacto.instance.foto %}<a href="{% url 'infantil_archivo' 'foto' contacto.instance.pk %}" target="_blank" rel="noopener">Ver fotografía guardada</a>{% endif %}</fieldset>{% endfor %}</div>
+      <template data-contacto-vacio><fieldset class="social-documento"><legend>Persona autorizada</legend>{% include 'ventanilla/comunitario_campos.html' with form=contactos.empty_form %}</fieldset></template><button type="button" class="dif-secondary" data-agregar-contacto>Agregar contacto</button>
+    </section>{% endif %}
+    <section class="dif-card"><p>La cita no implica la inscripción automática del menor. El personal revisará los datos y los formatos originales durante la atención.</p><button class="btn-solid">Guardar y elegir cita →</button></section>
+  </form>
+</main>{% endblock %}

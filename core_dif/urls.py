@@ -1,12 +1,16 @@
 from django.contrib import admin
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from ciudadanos import panel_clinico, proveedores, procuraduria, servicio_social, views
+from ciudadanos import adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path('estancias/solicitud/<int:pk>/', infantiles.detalle, name='infantil_detalle'),
+    path('estancias/archivo/<str:clase>/<int:pk>/', infantiles.archivo, name='infantil_archivo'),
+    path('adultos-mayores/solicitud/<int:pk>/', adultos_mayores.detalle, name='adulto_detalle'),
+    path('adultos-mayores/agenda/<int:pk>/', adultos_mayores.agenda, name='adulto_agenda'),
     path('admin/', admin.site.urls), 
     
     # --- TUS RUTAS ---

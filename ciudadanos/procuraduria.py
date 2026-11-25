@@ -82,6 +82,8 @@ def tipos_requeridos(solicitud):
 
 
 def apta(solicitud):
+    if solicitud.tramite.servicio_estancia:
+        return solicitud.estado == 'Aprobado' and hasattr(solicitud, 'registro_infantil')
     if not solicitud.persona_social_id:
         return False
     enlaces = {r.tipo: r for r in solicitud.requisitos_sociales.select_related('documento')}
@@ -337,6 +339,9 @@ def revisar(request, pk):
 
 
 def _turnos(tramite, sede, fecha):
+    from .agenda_comunitaria import bloqueado, cupo_diario
+    if bloqueado(fecha, sede) or not cupo_diario(sede, fecha):
+        return
     for horario in HorarioSocial.objects.filter(tramite=tramite, sede=sede, dia=fecha.weekday()):
         if not horario.duracion:
             continue
@@ -351,13 +356,19 @@ def _turnos(tramite, sede, fecha):
 @never_cache
 def agenda(request, pk):
     solicitud = get_object_or_404(Solicitud.objects.select_related('tramite', 'persona_social'), pk=pk, ciudadano=request.user)
-    if not solicitud.tramite.servicio_procuraduria:
+    if not (solicitud.tramite.servicio_procuraduria or solicitud.tramite.servicio_estancia):
         raise Http404
     if hasattr(solicitud, 'cita'):
+        if solicitud.tramite.servicio_estancia:
+            return redirect('infantil_detalle', solicitud.pk)
         return redirect('social_ticket', solicitud.cita.pk)
     if solicitud.estado != 'Aprobado' or not apta(solicitud):
+        if solicitud.tramite.servicio_estancia:
+            return redirect('infantil_detalle', solicitud.pk)
         return redirect('social_solicitud', pk)
     sedes = SedeSocial.objects.filter(activa=True, horariosocial__tramite=solicitud.tramite).distinct()
+    if solicitud.tramite.servicio_estancia:
+        sedes = sedes.filter(pk=solicitud.registro_infantil.sede_id)
     sede_id = request.GET.get('sede') or request.POST.get('sede')
     sede = get_object_or_404(sedes, pk=sede_id) if sede_id else sedes.first()
     error = ''
@@ -372,20 +383,21 @@ def agenda(request, pk):
                 sede = SedeSocial.objects.select_for_update().get(pk=sede.pk)
                 solicitud = Solicitud.objects.select_for_update().get(pk=pk)
                 if hasattr(solicitud, 'cita'):
-                    return redirect('social_ticket', solicitud.cita.pk)
+                    return redirect('infantil_detalle', solicitud.pk) if solicitud.tramite.servicio_estancia else redirect('social_ticket', solicitud.cita.pk)
                 cupo = dict(_turnos(solicitud.tramite, sede, fecha)).get(hora, 0)
                 if cupo and en_ventana(fecha, hora, ahora):
                     turno, _ = TurnoSocial.objects.get_or_create(
                         tramite=solicitud.tramite, sede=sede, fecha=fecha, hora=hora,
                     )
-                    ocupadas = turno.cita_set.exclude(estado__in=('Cancelada', 'Reprogramada')).count()
+                    from .agenda_comunitaria import ocupacion_turno
+                    ocupadas = ocupacion_turno(solicitud.tramite,sede,fecha,hora)
                     if (sede.activa and solicitud.estado == 'Aprobado' and apta(solicitud)
                             and ocupadas < cupo):
                         cita = Cita.objects.create(
                             solicitud=solicitud, tramite=solicitud.tramite, ciudadano=request.user,
                             turno_social=turno, fecha=fecha, hora=hora, folio_cita=f'CITA-{uuid4().hex[:15].upper()}',
                         )
-                        return redirect('social_ticket', cita.pk)
+                        return redirect('infantil_detalle', solicitud.pk) if solicitud.tramite.servicio_estancia else redirect('social_ticket', cita.pk)
         error = 'El turno seleccionado ya no tiene cupo. Selecciona otro horario.'
     dias = []
     if sede:
@@ -395,9 +407,8 @@ def agenda(request, pk):
             for hora, cupo in _turnos(solicitud.tramite, sede, fecha):
                 if (fecha, hora) <= (ahora.date(), ahora.time()):
                     continue
-                ocupadas = Cita.objects.filter(
-                    turno_social__tramite=solicitud.tramite, turno_social__sede=sede, fecha=fecha, hora=hora,
-                ).exclude(estado__in=('Cancelada', 'Reprogramada')).count()
+                from .agenda_comunitaria import ocupacion_turno
+                ocupadas = ocupacion_turno(solicitud.tramite,sede,fecha,hora)
                 horarios.append((hora, ocupadas >= cupo))
             if horarios:
                 dias.append((fecha, horarios))

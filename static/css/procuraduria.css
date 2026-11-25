@@ -42,3 +42,9 @@
 @media(max-width:760px){.social-persona{align-items:stretch;flex-direction:column;gap:20px}.social-selector{flex-basis:auto}.social-data-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.social-section-head{align-items:flex-start}.social-form-footer{flex-direction:column;align-items:stretch}.social-form-footer .btn-solid{width:100%}.social-start .dif-hero,.social-agenda .dif-hero{padding:24px}}
 @media(max-width:430px){.social-data-grid{grid-template-columns:1fr}.social-section-head{flex-direction:column;gap:14px}.social-progress{gap:20px;font-size:.8rem}.social-selector{flex-direction:column;align-items:stretch}.social-selector>div{width:100%}.social-selector button{width:100%}.social-start .dif-fields{gap:20px}}
 .social-start,.social-agenda{width:100%;box-sizing:border-box}
+.social-start .dif-field input[type="checkbox"]{width:18px;min-height:18px;height:18px;accent-color:var(--p700)}
+.social-start .dif-ticket-logos img:last-child{margin-inline-end:0;max-width:55%}
+.social-start>.dif-card+.dif-card,.social-agenda>.dif-card+.dif-card{margin-top:22px}
+.social-start .dif-card>h2+p{margin:10px 0 20px}
+.social-start>[data-comprobante]{max-width:540px;width:100%;margin-inline:auto}
+@media print{body:has([data-comprobante]) .dif-shell>:not([data-comprobante]),body:has([data-comprobante]) nav,body:has([data-comprobante])>footer,body:has([data-comprobante]) .wa-fab,[data-comprobante] button{display:none!important}[data-comprobante]{box-shadow:none!important;border:0!important;break-inside:avoid}}

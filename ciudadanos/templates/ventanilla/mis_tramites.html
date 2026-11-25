@@ -175,7 +175,11 @@
 
                     <!-- ZONA DE ACCIONES Y MENSAJES -->
                     <div class="action-zone">
-                        {% if sol.tramite.servicio_procuraduria %}
+                        {% if sol.tramite.servicio_estancia %}
+                            <a class="btn-action" href="{% url 'infantil_detalle' sol.pk %}">Ver cita y expediente infantil</a>
+                        {% elif sol.tramite.es_adulto_mayor %}
+                            <a class="btn-action" href="{% url 'adulto_detalle' sol.pk %}">Ver cita de Adultos Mayores</a>
+                        {% elif sol.tramite.servicio_procuraduria %}
                             <a class="btn-action" href="{% url 'social_solicitud' sol.pk %}">Ver solicitud de Procuraduría</a>
                             {% if sol.cita_agendada %}<a class="btn-action" href="{% url 'social_ticket' sol.cita_agendada.pk %}">Ver cita y formatos</a>{% endif %}
                         {% elif sol.estado == 'Aprobado' %}

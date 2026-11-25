@@ -84,7 +84,7 @@ class TramiteAdmin(admin.ModelAdmin):
 
 @admin.register(SedeSocial)
 class SedeSocialAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'direccion', 'activa')
+    list_display = ('nombre', 'direccion', 'telefono', 'limite_diario', 'activa')
 
 
 @admin.register(HorarioSocial)
@@ -98,6 +98,60 @@ class HorarioSocialAdmin(admin.ModelAdmin):
             SedeSocial.objects.select_for_update().get(pk=obj.sede_id)
             obj.full_clean()
             super().save_model(request, obj, form, change)
+
+
+@admin.register(BloqueoAgenda)
+class BloqueoAgendaAdmin(admin.ModelAdmin):
+    list_display = ('desde', 'hasta', 'sede', 'funcionario', 'motivo')
+    list_filter = ('sede',)
+    autocomplete_fields = ('funcionario',)
+
+
+class FormatoEstanciaForm(forms.ModelForm):
+    archivo = forms.FileField(label='Formato original (PDF o Word DOCX, hasta 10 MB)', required=False)
+
+    class Meta:
+        model = FormatoEstancia
+        fields = ('tipo','mapeo_campos')
+
+    def clean_mapeo_campos(self):
+        mapa=self.cleaned_data.get('mapeo_campos') or {}
+        if not isinstance(mapa,dict) or any(not isinstance(k,str) or not isinstance(v,str) for k,v in mapa.items()):
+            raise forms.ValidationError('Utiliza un objeto con nombres de campos y datos del expediente como texto.')
+        return mapa
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data.get('archivo')
+        if not archivo:
+            if not self.instance.pk:
+                raise forms.ValidationError('Selecciona el formato original.')
+            return None
+        if archivo.size > 10 * 1024 * 1024:
+            raise forms.ValidationError('El archivo supera los 10 MB.')
+        cabecera = archivo.read(5); archivo.seek(0)
+        if not ((archivo.name.lower().endswith('.pdf') and cabecera==b'%PDF-') or
+                (archivo.name.lower().endswith('.docx') and cabecera.startswith(b'PK'))):
+            raise forms.ValidationError('Selecciona un PDF o Word DOCX válido.')
+        return archivo
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        archivo = self.cleaned_data.get('archivo')
+        if archivo:
+            obj.nombre, obj.contenido = archivo.name, archivo.read()
+        if commit:
+            obj.save()
+        return obj
+
+
+@admin.register(FormatoEstancia)
+class FormatoEstanciaAdmin(admin.ModelAdmin):
+    form = FormatoEstanciaForm
+    list_display = ('tipo', 'nombre')
+    readonly_fields = ('nombre',)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer('contenido')
 
 
 @admin.register(Requisito)

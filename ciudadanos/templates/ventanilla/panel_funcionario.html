@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'css/citas.css' %}">
 <script defer src="{% static 'js/panel-clinico.js' %}"></script>
 <style>
-    .panel-wrap { max-width: 1180px; margin: 0 auto; padding: 36px clamp(1rem,4vw,3rem) 70px; }
+    .panel-wrap { width:100%; min-width:0; max-width: 1180px; box-sizing:border-box; margin: 0 auto; padding: 36px clamp(1rem,4vw,3rem) 70px; }
 
     .panel-header {
         display: flex; justify-content: space-between; align-items: center;
@@ -120,6 +120,13 @@
     @media (max-width: 900px) {
         .citas-grid { grid-template-columns: 1fr; }
     }
+    @media (max-width: 680px) {
+        .panel-header { flex-direction:column; align-items:stretch; gap:16px; padding:20px; }
+        .panel-header>div,.section-box,.table-scroll { min-width:0; }
+        .panel-header h1 { font-size:20px; overflow-wrap:anywhere; }
+        .section-box { padding:20px 16px; }
+        .section-title { flex-wrap:wrap; }
+    }
 </style>
 
 <div class="panel-wrap">
@@ -150,7 +157,7 @@
                             <span class="m">Hoy</span>
                         </div>
                         <div class="cita-body">
-                            <h4>{% if cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
+                            <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
                             <p>{{ cita.tramite.nombre }}</p>
                             <p class="folio-mini">Folio {{ cita.folio_cita }}</p>
                         </div>
@@ -173,7 +180,7 @@
                             <span class="h">{{ cita.hora|time:"H:i" }}</span>
                         </div>
                         <div class="cita-body">
-                            <h4>{% if cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
+                            <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
                             <p>{{ cita.tramite.nombre }}</p>
                         </div>
                     </div>
@@ -194,7 +201,7 @@
                             <span class="m">{{ cita.fecha|date:"M" }}</span>
                         </div>
                         <div class="cita-body">
-                            <h4>{% if cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
+                            <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
                             <p>{{ cita.tramite.nombre }}</p>
                         </div>
                     </div>
@@ -208,7 +215,7 @@
 
     <!-- SECCIÓN 2: BANDEJA DE SOLICITUDES -->
     <div class="section-box">
-        <h2 class="section-title">Bandeja de Solicitudes <span style="font-weight:500; color: var(--text3); font-size: 13px; text-transform:none; letter-spacing:0;">· Validación de documentación</span></h2>
+        <h2 class="section-title">Bandeja de Solicitudes <span style="font-weight:500; color: var(--text3); font-size: 13px; text-transform:none; letter-spacing:0;">· Revisión y atención de trámites</span></h2>
 
         <div class="table-scroll">
             <table>
@@ -241,7 +248,11 @@
                             {% endif %}
                         </td>
                         <td>
-                            {% if sol.tramite.servicio_procuraduria %}
+                            {% if sol.tramite.servicio_estancia and perms.ciudadanos.atender_estancias %}
+                                <a href="{% url 'infantil_detalle' sol.pk %}" class="btn-revisar">Ver expediente infantil</a>
+                            {% elif sol.tramite.es_adulto_mayor and perms.ciudadanos.atender_adulto_mayor %}
+                                <a href="{% url 'adulto_detalle' sol.pk %}" class="btn-revisar">Atención jurídica</a>
+                            {% elif sol.tramite.servicio_procuraduria %}
                                 {% if sol.cita_agendada and sol.tramite.servicio_procuraduria == 'socioeconomico' and perms.ciudadanos.atender_socioeconomico or sol.cita_agendada and sol.tramite.servicio_procuraduria == 'psicologia' and perms.ciudadanos.atender_psicologia %}
                                   <a href="{% url 'social_atender' sol.cita_agendada.pk %}" class="btn-revisar">Atender cita</a>
                                 {% elif sol.tramite.servicio_procuraduria == 'socioeconomico' and perms.ciudadanos.revisar_procuraduria %}
