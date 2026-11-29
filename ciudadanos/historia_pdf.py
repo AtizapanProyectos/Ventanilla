@@ -91,7 +91,7 @@ def generar_historia(expediente, consulta):
         ('Lugar de residencia', expediente.lugar_residencia, 428, 278, 135, 1),
         ('Escolaridad', expediente.escolaridad, 650, 278, 111, 1),
         ('Domicilio', expediente.domicilio, 95, 296, 665, 1),
-        ('Padre o tutor', expediente.tutor if expediente.edad < 18 else '', 35, 314, 550, 1),
+        ('Tutor o tutora', expediente.tutor if expediente.edad < 18 else '', 35, 314, 550, 1),
         ('Parentesco', expediente.parentesco if expediente.edad < 18 else '', 600, 314, 161, 1),
         ('Antecedentes heredofamiliares', expediente.antecedentes_familiares, 35, 360, 725, 1),
         ('Antecedentes no patológicos', expediente.antecedentes_no_patologicos, 35, 420, 725, 2),

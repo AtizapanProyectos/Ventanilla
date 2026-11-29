@@ -47,11 +47,11 @@ def contenido(tipo, d, contactos):
     if tipo=='identificacion':
         campos=basicos+[('Fecha de nacimiento',d['fecha_nacimiento']),('CURP',d.get('curp','')),('Domicilio',d['domicilio']),('Grupo o sala',d['grupo']),('Titular de sala o grupo',d['titular_sala'])]
     elif tipo=='tutores':
-        campos=basicos+[('Padre, madre o tutor responsable',d['nombre_responsable']),('Parentesco',d.get('parentesco','')),('Nombre del padre',d.get('nombre_padre','')),('Nombre de la madre',d.get('nombre_madre','')),('Domicilio',d['domicilio']),('Teléfono particular',d.get('telefono_particular','')),('Teléfono de trabajo',d.get('telefono_trabajo','')),('Teléfono celular',d.get('telefono','')),('Correo',d.get('correo',''))]
+        campos=basicos+[('Tutor o tutora responsable',d['nombre_responsable']),('Parentesco',d.get('parentesco','')),('Nombre del tutor o tutora 1',d.get('nombre_padre','')),('Nombre del tutor o tutora 2',d.get('nombre_madre','')),('Domicilio',d['domicilio']),('Teléfono particular',d.get('telefono_particular','')),('Teléfono de trabajo',d.get('telefono_trabajo','')),('Teléfono celular',d.get('telefono','')),('Correo',d.get('correo',''))]
     elif tipo=='compromiso':
-        campos=basicos+[('Padre, madre o tutor responsable',d['nombre_responsable']),('Fecha',d['fecha_inscripcion'])]
+        campos=basicos+[('Tutor o tutora responsable',d['nombre_responsable']),('Fecha',d['fecha_inscripcion'])]
     elif tipo=='constancia':
-        campos=basicos+[('Fecha de inscripción',d['fecha_inscripcion']),('Domicilio',d['domicilio']),('Padre',d.get('nombre_padre','')),('Madre',d.get('nombre_madre','')),('Tutor responsable',d['nombre_responsable']),('Teléfono de contacto',d.get('telefono','')),('Grupo o sala',d['grupo']),('Titular de sala',d['titular_sala'])]
+        campos=basicos+[('Fecha de inscripción',d['fecha_inscripcion']),('Domicilio',d['domicilio']),('Tutor o tutora 1',d.get('nombre_padre','')),('Tutor o tutora 2',d.get('nombre_madre','')),('Tutor o tutora responsable',d['nombre_responsable']),('Teléfono de contacto',d.get('telefono','')),('Grupo o sala',d['grupo']),('Titular de sala',d['titular_sala'])]
     else:
         campos=basicos
     if tipo in ('contactos','emergencias'):
@@ -115,7 +115,7 @@ def pdf_base(tipo,titulo,d,contactos):
             partes.append(tabla)
     if tipo in ('contactos','emergencias','recogida','constancia') and not lista:
         partes.append(parrafo('Sin personas registradas para esta modalidad de autorización.'))
-    firmas=[Spacer(1,24),parrafo('Nombre y firma del padre, madre o tutor legal'),parrafo(d['nombre_responsable']),parrafo('Firma: ____________________________________')]
+    firmas=[Spacer(1,24),parrafo('Nombre y firma del tutor o tutora legal'),parrafo(d['nombre_responsable']),parrafo('Firma: ____________________________________')]
     if tipo=='constancia':
         firmas.extend([Spacer(1,15),parrafo('Nombre y firma del personal responsable: ____________________________________')])
     partes.append(KeepTogether(([ultima_persona] if ultima_persona else [])+firmas))
@@ -164,7 +164,7 @@ def word_base(d,contactos):
                     imagen.height=Inches(.9)
         if tipo in ('contactos','emergencias','recogida','constancia') and not lista:
             doc.add_paragraph('Sin personas registradas para esta modalidad de autorización.')
-        doc.add_paragraph('Nombre y firma del padre, madre o tutor legal').paragraph_format.keep_with_next=True
+        doc.add_paragraph('Nombre y firma del tutor o tutora legal').paragraph_format.keep_with_next=True
         doc.add_paragraph(d['nombre_responsable']+'\nFirma: ____________________________________').paragraph_format.keep_together=True
         if tipo=='constancia':
             doc.add_paragraph('Nombre y firma del personal responsable: ____________________________________')

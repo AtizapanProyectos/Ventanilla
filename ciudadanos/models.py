@@ -363,7 +363,7 @@ class ExpedienteClinico(models.Model):
     escolaridad = models.CharField(max_length=100)
     domicilio = models.CharField(max_length=250)
     telefono = models.CharField('teléfono', max_length=25)
-    tutor = models.CharField('nombre del padre o tutor', max_length=200, blank=True)
+    tutor = models.CharField('nombre del tutor o tutora', max_length=200, blank=True)
     parentesco = models.CharField(max_length=100, blank=True)
     antecedentes_familiares = models.TextField('antecedentes heredofamiliares', blank=True)
     antecedentes_no_patologicos = models.TextField('antecedentes personales no patológicos', blank=True)
@@ -620,7 +620,7 @@ class ContactoInfantil(models.Model):
 
 class FormatoEstancia(models.Model):
     tipo = models.CharField(max_length=20, unique=True, choices=[
-        ('identificacion', 'Ficha de identificación del menor'), ('tutores', 'Datos de padres o tutores'),
+        ('identificacion', 'Ficha de identificación del menor'), ('tutores', 'Datos de tutores o tutoras'),
         ('contactos', 'Directorio de contactos de emergencia'), ('compromiso', 'Carta compromiso de salud'),
         ('constancia', 'Constancia de inscripción'), ('recogida', 'Autorizados para recoger al menor'),
         ('emergencias', 'Autorizados exclusivamente para emergencias'),

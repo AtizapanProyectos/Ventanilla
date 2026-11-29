@@ -204,7 +204,7 @@ class CitasMedicasTests(TestCase):
         self.assertContains(self.client.get(self.inicio), 'Ficha clínica de primera vez')
         self.assertNotContains(self.client.get(self.inicio), 'name="antecedentes_familiares"')
         self.assertContains(self.client.post(self.inicio, {}), 'Ficha clínica de primera vez')
-        self.assertContains(self.client.post(self.inicio, {**self.ficha, 'edad': 12}), 'datos del padre o tutor')
+        self.assertContains(self.client.post(self.inicio, {**self.ficha, 'edad': 12}), 'datos del tutor o tutora')
         self.assertFalse(Solicitud.objects.exists())
         primera = self.client.post(self.inicio, {
             **self.ficha, 'tutor': 'No corresponde', 'parentesco': 'Padre',

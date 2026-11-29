@@ -14,14 +14,14 @@ Los formatos de inscripción originales no estaban disponibles. El usuario autor
 
 El titular de la cuenta selecciona un beneficiario existente o registra a un menor. Se precargan los datos de contacto y domicilio disponibles. Puede solicitar una cita o iniciar una inscripción, elegir la estancia y reservar un horario. La cita no implica inscripción automática.
 
-La inscripción captura datos del menor, padre, madre o tutor, teléfonos, domicilio, compromiso de salud y personas autorizadas. Se recomienda registrar cinco contactos; no se exige ese mínimo. Cada persona indica si puede ingresar/recoger al menor o si es contacto de emergencia. Las fotografías se pueden completar antes del cierre.
+La inscripción captura datos del menor, tutor o tutora, teléfonos, domicilio, compromiso de salud y personas autorizadas. Se recomienda registrar cinco contactos; no se exige ese mínimo. Cada persona indica si puede ingresar/recoger al menor o si es contacto de emergencia. Las fotografías se pueden completar antes del cierre.
 
 El personal trabaja desde el panel de funcionarios. Puede revisar el expediente, solicitar correcciones, guardar la captura y finalizar la inscripción a partir de la fecha de una cita programada. Para finalizar se requieren grupo/sala, titular de sala y fotografías de los contactos. No se crean cuentas de menores: el expediente permanece bajo su cuenta responsable.
 
 Al finalizar se generan y conservan estos siete documentos:
 
 1. Ficha de identificación del menor.
-2. Datos de padres o tutores.
+2. Datos de tutores o tutoras.
 3. Directorio de contactos de emergencia.
 4. Carta compromiso de salud.
 5. Constancia de inscripción.
@@ -46,7 +46,7 @@ El trámite incluye asesoría jurídica y orientación para convenio de buenos c
 
 Para convenio se contestan las seis preguntas del Word. Una respuesta de riesgo o que requiera valoración dirige la cita a asesoría jurídica y protección, sin negar la atención. La programación no formaliza un convenio ni garantiza su procedencia. Se muestra el aviso jurídico proporcionado.
 
-La agenda utiliza lunes a viernes de 09:00 a 14:00 y citas de 50 minutos. El profesional se asigna entre las cuentas activas, staff, con el permiso explícito **Puede atender citas jurídicas de Adultos Mayores**, directo o por grupo. Ser superusuario por sí solo no publica disponibilidad jurídica. Un mismo profesional no puede tener citas superpuestas. Pueden existir citas simultáneas si hay profesionales distintos disponibles.
+La agenda utiliza lunes a viernes de 09:00 a 14:00 y citas de 50 minutos. El profesional se asigna entre las cuentas activas, staff, con el permiso explícito **Puede atender citas jurídicas de Adultos Mayores**, directo o por grupo. Ser superusuario por sí solo no añade profesionales a la agenda. Si aún no se ha configurado ninguna cuenta con permiso jurídico, se ofrece un cupo por horario pendiente de asignación. Si hay cuentas configuradas pero inactivas o bloqueadas, su indisponibilidad se respeta. Las reservas sin asignar ocupan el horario hasta que personal autorizado las toma al guardar su seguimiento, sin duplicar la atención. Un mismo profesional no puede tener citas superpuestas. Pueden existir citas simultáneas si hay profesionales distintos disponibles.
 
 La cita comienza pendiente de confirmación. El personal puede confirmar, registrar valoración jurídica, atender, cancelar, marcar reprogramada o registrar inasistencia. No se permite marcar atendida/inasistencia antes de la fecha ni reactivar una cita cerrada. El ciudadano puede iniciar una nueva solicitud para otra atención. Las notas del personal no se muestran al ciudadano.
 

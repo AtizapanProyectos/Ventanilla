@@ -18,8 +18,8 @@ COMPROMISOS = (
 
 class InfantilForm(IdentificacionForm):
     sede = forms.ModelChoiceField(label='Estancia infantil', queryset=SedeSocial.objects.none())
-    nombre_padre = forms.CharField(label='Nombre del padre', max_length=200, required=False)
-    nombre_madre = forms.CharField(label='Nombre de la madre', max_length=200, required=False)
+    nombre_padre = forms.CharField(label='Nombre del tutor o tutora 1', max_length=200, required=False)
+    nombre_madre = forms.CharField(label='Nombre del tutor o tutora 2', max_length=200, required=False)
     telefono_particular = forms.CharField(label='Teléfono particular', max_length=25, required=False)
     telefono_trabajo = forms.CharField(label='Teléfono de trabajo', max_length=25, required=False)
     motivo = forms.CharField(label='Motivo de la cita', max_length=1500, widget=forms.Textarea(attrs={'rows': 3}), required=False)
@@ -31,7 +31,7 @@ class InfantilForm(IdentificacionForm):
         self.fields['nombre'].label = 'Nombre completo del niño o niña'
         self.fields['fecha_nacimiento'].label = 'Fecha de nacimiento del menor'
         self.fields['parentesco'].label = 'Parentesco del titular de la cuenta con el menor'
-        self.fields['telefono'].label = 'Teléfono celular del padre, madre o tutor'
+        self.fields['telefono'].label = 'Teléfono celular del tutor o tutora'
         self.fields['sede'].queryset = SedeSocial.objects.filter(activa=True, horariosocial__tramite=tramite).distinct()
         if self.inscripcion:
             for nombre, etiqueta in COMPROMISOS:

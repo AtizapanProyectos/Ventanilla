@@ -222,3 +222,55 @@ class ComunitariosTests(TestCase):
         otro_adulto=self.iniciar_adulto();self.reservar_adulto(otro_adulto)
         self.assertNotEqual(adulto.solicitud.cita.funcionario_id,otro_adulto.solicitud.cita.funcionario_id)
         self.assertEqual(Cita.objects.filter(tramite=self.adulto,fecha=self.hoy,hora=time(9)).count(),2)
+
+    def test_agenda_sin_personal_solicita_y_asigna_sin_duplicar(self):
+        grupo=Group.objects.get(name='Adultos Mayores · Personal jurídico')
+        self.juridico.groups.remove(grupo)
+        registro=self.iniciar_adulto()
+        pagina=self.client.get(reverse('adulto_agenda',args=[registro.solicitud_id]))
+        self.assertContains(pagina,'09:00')
+        self.assertContains(pagina,'13:10')
+        self.assertContains(pagina,'de asignación de personal jurídico')
+        self.assertRedirects(self.reservar_adulto(registro),reverse('adulto_detalle',args=[registro.solicitud_id]))
+        cita=registro.solicitud.cita
+        self.assertIsNone(cita.funcionario_id)
+        self.assertEqual(cita.estado,'Pendiente')
+        self.assertContains(self.client.get(reverse('adulto_detalle',args=[registro.solicitud_id])),'Pendiente de asignación')
+        self.client.force_login(self.otro)
+        segundo=self.iniciar_adulto()
+        self.assertContains(self.reservar_adulto(segundo),'ya no está disponible')
+        self.juridico.groups.add(grupo)
+        # Incorporar personal después no libera los turnos ya reservados.
+        self.assertContains(self.reservar_adulto(segundo),'ya no está disponible')
+        self.client.force_login(self.juridico)
+        conflicto=Cita.objects.create(tramite=self.estancia,ciudadano=self.usuario,funcionario=self.juridico,
+            fecha=self.hoy,hora=time(9),estado='Programada')
+        self.assertContains(self.client.post(reverse('adulto_detalle',args=[registro.solicitud_id]),
+            {'estado':'Programada','notas_personal':''}),'No puedes tomar esa cita')
+        cita.refresh_from_db()
+        self.assertIsNone(cita.funcionario_id)
+        conflicto.delete()
+        self.client.post(reverse('adulto_detalle',args=[registro.solicitud_id]),{'estado':'Programada','notas_personal':''})
+        cita.refresh_from_db()
+        self.assertEqual(cita.funcionario,self.juridico)
+        self.assertEqual(cita.estado,'Programada')
+
+    def test_sin_personal_respeta_suspension_y_no_reserva_fuera_de_horario(self):
+        self.juridico.groups.clear()
+        registro=self.iniciar_adulto()
+        self.assertContains(self.reservar_adulto(registro,'14:00:00'),'ya no está disponible')
+        BloqueoAgenda.objects.create(desde=self.hoy,hasta=self.hoy,motivo='Suspensión')
+        self.assertContains(self.reservar_adulto(registro),'ya no está disponible')
+        self.assertFalse(Cita.objects.filter(solicitud=registro.solicitud).exists())
+
+    def test_etiquetas_de_tutoria_conservan_datos_anteriores(self):
+        from .comunitarios_forms import InfantilForm
+        from .citas_medicas import FichaClinicaForm
+        from .social_forms import EntrevistaForm
+        infantil=InfantilForm(tramite=self.alta,initial={'nombre_padre':'Persona uno','nombre_madre':'Persona dos'})
+        self.assertEqual(infantil['nombre_padre'].value(),'Persona uno')
+        self.assertIn('tutor o tutora',infantil['nombre_madre'].label)
+        self.assertIn('tutor o tutora',FichaClinicaForm()['tutor'].label)
+        entrevista=EntrevistaForm(servicio='socioeconomico',initial={'ingreso_padre':'1000','ingreso_madre':'2000'})
+        self.assertEqual(entrevista['ingreso_padre'].value(),'1000')
+        self.assertEqual(entrevista['ingreso_madre'].label,'Ingreso de tutor o tutora 2')

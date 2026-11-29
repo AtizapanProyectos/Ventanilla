@@ -15,7 +15,7 @@
     <dt>Residencia</dt><dd>{{ expediente.lugar_residencia }}</dd>
     <dt>Domicilio</dt><dd>{{ expediente.domicilio }}</dd>
     {% if expediente.edad < 18 %}
-      <dt>Padre o tutor</dt><dd>{{ expediente.tutor|default:"No registrado" }}{% if expediente.parentesco %} · {{ expediente.parentesco }}{% endif %}</dd>
+      <dt>Tutor o tutora</dt><dd>{{ expediente.tutor|default:"No registrado" }}{% if expediente.parentesco %} · {{ expediente.parentesco }}{% endif %}</dd>
     {% endif %}
   </dl>
 </details>

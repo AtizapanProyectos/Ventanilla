@@ -10,9 +10,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
-from .agenda_comunitaria import abogados_disponibles, disponibilidad_juridica, personal_juridico
+from .agenda_comunitaria import (abogados_disponibles, disponibilidad_juridica, personal_juridico,
+                                admite_solicitud_sin_asignar, bloqueado)
 from .comunitarios_forms import AdultoMayorForm
-from .models import Cita, Ciudadano, SedeSocial, Solicitud, SolicitudAdultoMayor
+from .models import Cita, Ciudadano, SedeSocial, Solicitud, SolicitudAdultoMayor, Tramite
 from .procuraduria import _turnos, domicilio
 from .social_forms import datos_cuenta, serializable
 
@@ -95,6 +96,7 @@ def agenda(request,pk):
         if elegido:
             fecha,hora=elegido
             with transaction.atomic():
+                Tramite.objects.select_for_update().get(pk=solicitud.tramite_id)
                 SedeSocial.objects.select_for_update().get(pk=sede.pk)
                 solicitud=Solicitud.objects.select_for_update().get(pk=pk)
                 if hasattr(solicitud,'cita'):
@@ -111,9 +113,17 @@ def agenda(request,pk):
                         datos=registro.datos.copy(); datos.update(sede_id=sede.pk,sede_nombre=sede.nombre,sede_direccion=sede.direccion)
                         registro.datos=datos; registro.save(update_fields=['datos','actualizado'])
                         return redirect('adulto_detalle',pk)
+                    if admite_solicitud_sin_asignar(fecha,hora,sede):
+                        Cita.objects.create(solicitud=solicitud,tramite=solicitud.tramite,ciudadano=request.user,
+                            fecha=fecha,hora=hora,estado='Pendiente',folio_cita=f'CITA-{uuid4().hex[:15].upper()}',
+                            observaciones='Pendiente de asignación de personal jurídico')
+                        registro.datos={**registro.datos,'sede_id':sede.pk,'sede_nombre':sede.nombre,'sede_direccion':sede.direccion}
+                        registro.save(update_fields=['datos','actualizado'])
+                        return redirect('adulto_detalle',pk)
         error='El horario ya no está disponible. Selecciona otro turno.'
     dias=[]
-    if sede and personal_juridico().exists():
+    sin_personal = not personal_juridico(incluir_inactivos=True).exists()
+    if sede:
         disponibles=disponibilidad_juridica(sede,ahora.date(),ahora.date()+timedelta(days=27))
         for i in range(28):
             fecha=ahora.date()+timedelta(days=i)
@@ -121,10 +131,11 @@ def agenda(request,pk):
             for hora,_ in _turnos(solicitud.tramite,sede,fecha):
                 if (fecha,hora)<=(ahora.date(),ahora.time()):
                     continue
-                horarios.append((hora,not bool(disponibles(fecha,hora))))
+                libre = bool(disponibles(fecha,hora))
+                horarios.append((hora,not libre))
             if horarios:
                 dias.append((fecha,horarios))
-    return render(request,'ventanilla/adulto_agenda.html',{'registro':registro,'solicitud':solicitud,'sede':sede,'sedes':sedes,'dias':dias,'error':error,'recomendaciones':RECOMENDACIONES})
+    return render(request,'ventanilla/adulto_agenda.html',{'registro':registro,'solicitud':solicitud,'sede':sede,'sedes':sedes,'dias':dias,'error':error,'recomendaciones':RECOMENDACIONES,'sin_personal':sin_personal})
 
 
 @login_required(login_url='iniciar_sesion')
@@ -159,6 +170,22 @@ def detalle(request,pk):
                 elif estado in ('Atendida','No asistió') and cita.fecha>timezone.localdate():
                     error='Ese estado solo puede registrarse a partir del día de la cita.'
                 else:
+                    if not cita.funcionario_id and estado not in ('Cancelada','Reprogramada'):
+                        usuario=Ciudadano.objects.select_for_update().get(pk=request.user.pk)
+                        conflictos=Cita.objects.filter(funcionario=usuario,fecha=cita.fecha).exclude(
+                            estado__in=('Cancelada','Reprogramada')).exclude(pk=cita.pk)
+                        inicio=datetime.combine(cita.fecha,cita.hora)
+                        sede_cita=SedeSocial.objects.filter(pk=registro.datos.get('sede_id')).first()
+                        if bloqueado(cita.fecha,sede_cita,usuario) or any(
+                            abs((datetime.combine(cita.fecha,c.hora)-inicio).total_seconds())<3000 for c in conflictos):
+                            error='No puedes tomar esa cita: tienes otra atención o un bloqueo en la agenda.'
+                        if not error:
+                            cita.funcionario=usuario
+                    if error:
+                        formulario.add_error(None,error)
+                    else:
+                        cita.save(update_fields=['funcionario'])
+                if not error:
                     cita.estado=estado; cita.save(update_fields=['estado'])
                     registro.estado='Pendiente de valoración jurídica' if requiere_valoracion else 'Confirmada' if estado=='Programada' else dict(formulario.fields['estado'].choices)[estado]
                     if requiere_valoracion:

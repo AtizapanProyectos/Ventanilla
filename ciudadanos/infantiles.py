@@ -197,7 +197,7 @@ def detalle(request, pk):
                     return redirect('infantil_detalle', pk)
     etiquetas={n:f.label or n.replace('_',' ').capitalize() for n,f in InfantilForm.base_fields.items()}
     etiquetas.update({'nombre':'Nombre del menor','curp':'CURP del menor','fecha_nacimiento':'Fecha de nacimiento',
-        'nombre_responsable':'Padre, madre o tutor responsable','curp_responsable':'CURP del responsable',
+        'nombre_responsable':'Tutor o tutora responsable','curp_responsable':'CURP del responsable',
         'revisar_salud':'Revisar diariamente la salud','no_enfermo':'No asistir con síntomas',
         'alta_medica':'Presentar alta médica','informar_contagios':'Informar enfermedades infectocontagiosas'})
     datos_vista=[(etiquetas.get(clave,clave.replace('_',' ').capitalize()),

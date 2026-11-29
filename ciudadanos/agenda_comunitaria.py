@@ -33,11 +33,28 @@ def ocupacion_turno(tramite, sede, fecha, hora):
     return citas.count()
 
 
-def personal_juridico():
-    return Ciudadano.objects.filter(is_active=True, is_staff=True).filter(
+def personal_juridico(incluir_inactivos=False):
+    usuarios = Ciudadano.objects.all() if incluir_inactivos else Ciudadano.objects.filter(is_active=True, is_staff=True)
+    return usuarios.filter(
         Q(user_permissions__content_type__app_label='ciudadanos', user_permissions__codename='atender_adulto_mayor')
         | Q(groups__permissions__content_type__app_label='ciudadanos', groups__permissions__codename='atender_adulto_mayor')
     ).distinct().order_by('curp')
+
+
+def solicitudes_sin_asignar(desde, hasta):
+    return Cita.objects.filter(tramite__es_adulto_mayor=True, funcionario__isnull=True,
+        fecha__range=(desde, hasta)).exclude(estado__in=('Cancelada', 'Reprogramada'))
+
+
+def admite_solicitud_sin_asignar(fecha, hora, sede):
+    """Un solo cupo provisional mientras no se hayan configurado cuentas jurídicas."""
+    if personal_juridico(incluir_inactivos=True).exists() or fecha.weekday() >= 5 or bloqueado(fecha, sede):
+        return False
+    inicio = datetime.combine(fecha, hora)
+    fin = inicio + timedelta(minutes=50)
+    return not any(datetime.combine(fecha, c.hora) < fin and
+        datetime.combine(fecha, c.hora) + timedelta(minutes=50) > inicio
+        for c in solicitudes_sin_asignar(fecha, fecha))
 
 
 def abogados_disponibles(fecha, hora, sede):
@@ -45,6 +62,9 @@ def abogados_disponibles(fecha, hora, sede):
         return []
     inicio = datetime.combine(fecha, hora)
     fin = inicio + timedelta(minutes=50)
+    if any(datetime.combine(fecha, c.hora) < fin and datetime.combine(fecha, c.hora) + timedelta(minutes=50) > inicio
+           for c in solicitudes_sin_asignar(fecha, fecha)):
+        return []
     personal = []
     for usuario in personal_juridico():
         if bloqueado(fecha, sede, usuario):
@@ -57,7 +77,11 @@ def abogados_disponibles(fecha, hora, sede):
 
 def disponibilidad_juridica(sede,desde,hasta):
     usuarios=list(personal_juridico())
+    sin_configurar = not personal_juridico(incluir_inactivos=True).exists()
     citas=defaultdict(list)
+    pendientes=defaultdict(list)
+    for cita in solicitudes_sin_asignar(desde,hasta):
+        pendientes[cita.fecha].append(cita.hora)
     for cita in Cita.objects.filter(funcionario__in=usuarios,fecha__range=(desde,hasta)).exclude(estado__in=('Cancelada','Reprogramada')):
         citas[(cita.funcionario_id,cita.fecha)].append(cita.hora)
     bloqueos=list(BloqueoAgenda.objects.filter(desde__lte=hasta,hasta__gte=desde).filter(
@@ -67,6 +91,13 @@ def disponibilidad_juridica(sede,desde,hasta):
         resultado=[]
         if fecha.weekday()>=5:
             return resultado
+        if any(datetime.combine(fecha,h)<fin and datetime.combine(fecha,h)+timedelta(minutes=50)>inicio
+               for h in pendientes[fecha]):
+            return resultado
+        if sin_configurar:
+            suspendido=any(b.desde<=fecha<=b.hasta and b.funcionario_id is None
+                and (b.sede_id is None or b.sede_id==sede.pk) for b in bloqueos)
+            return [] if suspendido else [None]
         for usuario in usuarios:
             suspendido=any(b.desde<=fecha<=b.hasta and (b.sede_id is None or b.sede_id==sede.pk)
                 and (b.funcionario_id is None or b.funcionario_id==usuario.pk) for b in bloqueos)

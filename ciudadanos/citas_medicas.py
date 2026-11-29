@@ -28,7 +28,7 @@ class FichaClinicaForm(forms.ModelForm):
         for campo in ('tutor', 'parentesco'):
             if edad is not None and edad < 18:
                 if not datos.get(campo):
-                    self.add_error(campo, 'Completa los datos del padre o tutor.')
+                    self.add_error(campo, 'Completa los datos del tutor o tutora.')
             else:
                 datos[campo] = ''
         return datos

@@ -17,7 +17,7 @@ from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_SECTION_START
 
-from .social_forms import ALIMENTOS, GASTOS, INGRESOS
+from .social_forms import ALIMENTOS, GASTOS, INGRESOS, ETIQUETAS_INGRESOS
 
 
 PLANTILLA = 'Estudio Socioeconomico Procuraduria.docx'
@@ -100,6 +100,11 @@ def construir_word(entrevista):
             _celda(doc.tables[2].rows[fila].cells[columna], f'{alimento.upper()}: {valor if valor is not None else ""} veces')
         tabla = doc.tables[3]
         for i, campo in enumerate(INGRESOS, 1):
+            etiqueta=ETIQUETAS_INGRESOS[campo].replace(' o ', ' o\n')
+            _celda(tabla.rows[i].cells[0], etiqueta)
+            for parrafo in tabla.rows[i].cells[0].paragraphs:
+                for run in parrafo.runs:
+                    run.font.size=Pt(9)
             _celda(tabla.rows[i].cells[1], f'$ {_monto(datos, "ingreso_" + campo):,.2f}')
         posiciones = ((1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (1, 5), (2, 5), (3, 5), (4, 5))
         for campo, (fila, columna) in zip(GASTOS, posiciones):

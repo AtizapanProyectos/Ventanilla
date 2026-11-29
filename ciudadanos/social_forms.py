@@ -98,6 +98,7 @@ class FamiliarForm(forms.Form):
 FamiliaFormSet = formset_factory(FamiliarForm, extra=0, can_delete=True, max_num=60, validate_max=True)
 
 INGRESOS = ('padre', 'madre', 'otros')
+ETIQUETAS_INGRESOS = {'padre': 'Tutor o tutora 1', 'madre': 'Tutor o tutora 2', 'otros': 'Otras personas'}
 GASTOS = ('renta', 'alimentos', 'transporte', 'creditos', 'recreacion', 'luz', 'agua', 'gas', 'otros')
 ALIMENTOS = ('carne', 'huevo', 'leche', 'fruta', 'verduras', 'cereales', 'harinas', 'leguminosas', 'pescado', 'pollo')
 SECCIONES_ESTUDIO = (
@@ -151,7 +152,8 @@ class EntrevistaForm(forms.Form):
                     )
                 elif nombre.startswith(('ingreso_', 'gasto_')) or nombre == 'importe':
                     self.fields[nombre] = forms.DecimalField(
-                        label=nombre.replace('_', ' ').capitalize(), min_value=0,
+                        label=('Ingreso de ' + ETIQUETAS_INGRESOS[nombre.removeprefix('ingreso_')].lower())
+                        if nombre.startswith('ingreso_') else nombre.replace('_', ' ').capitalize(), min_value=0,
                         max_digits=12, decimal_places=2, required=False,
                     )
                 elif nombre.startswith('alimento_'):
