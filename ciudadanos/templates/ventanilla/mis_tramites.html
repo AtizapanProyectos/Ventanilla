@@ -175,7 +175,9 @@
 
                     <!-- ZONA DE ACCIONES Y MENSAJES -->
                     <div class="action-zone">
-                        {% if sol.tramite.servicio_estancia %}
+                        {% if sol.tramite.es_centro_comunitario %}
+                            <a class="btn-action" href="{% url 'cdc_detalle' sol.pk %}">Ver actividad y comprobante</a>
+                        {% elif sol.tramite.servicio_estancia %}
                             <a class="btn-action" href="{% url 'infantil_detalle' sol.pk %}">Ver cita y expediente infantil</a>
                         {% elif sol.tramite.es_adulto_mayor %}
                             <a class="btn-action" href="{% url 'adulto_detalle' sol.pk %}">Ver cita de Adultos Mayores</a>

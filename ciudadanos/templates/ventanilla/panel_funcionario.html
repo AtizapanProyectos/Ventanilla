@@ -139,6 +139,7 @@
         <a href="{% url 'inicio' %}" class="back-link">Volver al portal ciudadano</a>
     </div>
 
+    {% if perms.ciudadanos.atender_comunitario %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'cdc_asistencia' %}">Ver lista de asistencia · Centros de Desarrollo Comunitario</a></p>{% endif %}
     <!-- SECCIÓN 1: AGENDA DE VENTANILLA -->
     <div class="section-box">
         <h2 class="section-title">Agenda de Ventanilla</h2>
@@ -248,7 +249,9 @@
                             {% endif %}
                         </td>
                         <td>
-                            {% if sol.tramite.servicio_estancia and perms.ciudadanos.atender_estancias %}
+                            {% if sol.tramite.es_centro_comunitario and perms.ciudadanos.atender_comunitario %}
+                                <a href="{% url 'cdc_detalle' sol.pk %}" class="btn-revisar">Reserva y asistencia</a>
+                            {% elif sol.tramite.servicio_estancia and perms.ciudadanos.atender_estancias %}
                                 <a href="{% url 'infantil_detalle' sol.pk %}" class="btn-revisar">Ver expediente infantil</a>
                             {% elif sol.tramite.es_adulto_mayor and perms.ciudadanos.atender_adulto_mayor %}
                                 <a href="{% url 'adulto_detalle' sol.pk %}" class="btn-revisar">Atención jurídica</a>

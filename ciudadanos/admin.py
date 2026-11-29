@@ -336,3 +336,31 @@ class ExpedienteClinicoAdmin(admin.ModelAdmin):
             BytesIO(documento.contenido), as_attachment=True, filename=documento.nombre,
             content_type='application/pdf',
         )
+
+
+class HorarioComunitarioInline(admin.TabularInline):
+    model = HorarioComunitario
+    extra = 0
+
+
+@admin.register(ActividadComunitaria)
+class ActividadComunitariaAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'categoria', 'costo', 'activa')
+    list_filter = ('categoria', 'activa')
+    search_fields = ('nombre',)
+    inlines = [HorarioComunitarioInline]
+
+
+@admin.register(HorarioComunitario)
+class HorarioComunitarioAdmin(admin.ModelAdmin):
+    list_display = ('actividad', 'sede', 'dia', 'inicio', 'fin', 'cupo', 'confirmado', 'activo')
+    list_filter = ('actividad', 'sede', 'dia', 'confirmado', 'activo')
+
+
+@admin.register(ReservaComunitaria)
+class ReservaComunitariaAdmin(admin.ModelAdmin):
+    list_display = ('solicitud', 'horario', 'actualizado')
+    readonly_fields = ('solicitud', 'horario', 'datos', 'actualizado')
+
+    def has_add_permission(self, request):
+        return False

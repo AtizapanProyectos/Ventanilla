@@ -121,6 +121,7 @@ class Tramite(models.Model):
     es_alta_proveedor = models.BooleanField('Alta de proveedor', default=False)
     servicio_estancia = models.CharField(max_length=12, blank=True, choices=[('cita', 'Cita en estancia infantil'), ('inscripcion', 'Inscripción a estancia infantil')])
     es_adulto_mayor = models.BooleanField('Procuraduría del Adulto Mayor', default=False)
+    es_centro_comunitario = models.BooleanField('Centros de Desarrollo Comunitario', default=False)
     servicio_procuraduria = models.CharField(max_length=15, blank=True, choices=[
         ('socioeconomico', 'Estudio Socioeconómico'), ('psicologia', 'Consulta Psicológica'),
     ])
@@ -191,6 +192,7 @@ class Solicitud(models.Model):
             ('atender_psicologia', 'Puede atender consultas psicológicas'),
             ('atender_estancias', 'Puede atender citas e inscripciones de estancias infantiles'),
             ('atender_adulto_mayor', 'Puede atender citas jurídicas de Adultos Mayores'),
+            ('atender_comunitario', 'Puede gestionar reservas y asistencia de Centros de Desarrollo Comunitario'),
         ]
 
     def save(self, *args, **kwargs):
@@ -656,3 +658,70 @@ class SolicitudAdultoMayor(models.Model):
     estado = models.CharField(max_length=40, default='Pendiente de confirmación')
     notas_personal = models.TextField(blank=True)
     actualizado = models.DateTimeField(auto_now=True)
+
+
+class ActividadComunitaria(models.Model):
+    CATEGORIAS = [('taller', 'Taller'), ('capacitacion', 'Capacitación'), ('actividad', 'Actividad')]
+    nombre = models.CharField(max_length=160)
+    categoria = models.CharField(max_length=15, choices=CATEGORIAS, default='taller')
+    descripcion = models.TextField(blank=True)
+    costo = models.CharField(max_length=100, default='Por confirmar en sede')
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'actividad comunitaria'
+        verbose_name_plural = 'actividades comunitarias'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
+class HorarioComunitario(models.Model):
+    actividad = models.ForeignKey(ActividadComunitaria, on_delete=models.CASCADE, related_name='horarios')
+    sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE, related_name='horarios_comunitarios')
+    dia = models.PositiveSmallIntegerField(choices=[(i,n) for i,n in enumerate(('Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'))])
+    inicio = models.TimeField()
+    fin = models.TimeField()
+    cupo = models.PositiveSmallIntegerField(default=15)
+    confirmado = models.BooleanField('Programación confirmada por el centro', default=False)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'horario comunitario'
+        verbose_name_plural = 'horarios comunitarios'
+        ordering = ['dia', 'inicio']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(fin__gt=models.F('inicio')), name='comunitario_hora_fin_posterior'),
+            models.CheckConstraint(condition=models.Q(cupo__gte=1), name='comunitario_cupo_positivo'),
+            models.CheckConstraint(condition=models.Q(dia__lte=6), name='comunitario_dia_valido'),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        super().clean()
+        if self.inicio and self.fin and self.inicio >= self.fin:
+            raise ValidationError('La hora final debe ser posterior a la hora de inicio.')
+        if not self.cupo or self.cupo > 300:
+            raise ValidationError({'cupo': 'Indica un cupo de 1 a 300 personas.'})
+        if self.actividad_id and self.sede_id and self.inicio and self.fin:
+            if HorarioComunitario.objects.filter(actividad_id=self.actividad_id,sede_id=self.sede_id,dia=self.dia,
+                    inicio__lt=self.fin,fin__gt=self.inicio,activo=True).exclude(pk=self.pk).exists() and self.activo:
+                raise ValidationError('Ya hay un horario de esta actividad que se cruza en la misma sede.')
+
+    def __str__(self):
+        return f'{self.actividad} · {self.sede} · {self.get_dia_display()} {self.inicio:%H:%M}'
+
+
+class ReservaComunitaria(models.Model):
+    solicitud = models.OneToOneField(Solicitud, on_delete=models.CASCADE, related_name='reserva_comunitaria')
+    horario = models.ForeignKey(HorarioComunitario, on_delete=models.SET_NULL, null=True, related_name='reservas')
+    datos = models.JSONField(default=dict)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'reserva comunitaria'
+        verbose_name_plural = 'reservas comunitarias'
+
+    def __str__(self):
+        return self.solicitud.folio

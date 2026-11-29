@@ -1,0 +1,55 @@
+.cdc-page{max-width:1160px}
+.cdc-header{margin-bottom:28px}
+.cdc-header h1{font-size:clamp(1.7rem,3.5vw,2.4rem);color:var(--p900);line-height:1.2;margin:0 0 12px}
+.cdc-header p{color:var(--text2);line-height:1.6;max-width:65ch}
+.cdc-simple{display:inline-block;background:var(--p100);color:var(--p800);padding:7px 12px;border-radius:6px;font-size:.8rem;margin-top:16px;font-weight:600}
+.cdc-activities{position:static;height:auto;backdrop-filter:none;background:none;border:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 28px;z-index:auto}
+.cdc-activities a{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--p200);border-radius:12px;background:white;color:var(--text);text-decoration:none;min-width:0}
+.cdc-activities a:hover{background:var(--p50)}
+.cdc-activities a[aria-current]{background:var(--p700);color:white;border-color:var(--p700)}
+.cdc-activities strong{font-size:1.1rem;line-height:1.4}
+.cdc-activities span{font-size:.8rem}
+.cdc-intro{padding:20px 0}
+.cdc-intro h2{font-size:1.25rem;margin-bottom:10px}
+.cdc-intro p{color:var(--text2)}
+.cdc-booking{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:24px;align-items:start}
+.cdc-booking .dif-card{box-shadow:none;border-radius:14px}
+.cdc-booking h2{font-size:1.25rem}
+.cdc-booking .dif-muted{line-height:1.6;margin:10px 0 20px}
+.cdc-options{border:0;padding:0;margin:0;min-width:0}
+.cdc-option{display:flex;gap:14px;align-items:flex-start;padding:20px 0;border-bottom:1px solid var(--p100);cursor:pointer;min-width:0}
+.cdc-option>input{margin-top:5px;width:18px;height:18px;flex-shrink:0;accent-color:var(--p700)}
+.cdc-option>span{min-width:0}
+.cdc-option strong,.cdc-option span span,.cdc-option small{display:block;line-height:1.5;overflow-wrap:anywhere}
+.cdc-option strong{font-size:.95rem;margin-bottom:8px}
+.cdc-option span span{font-size:.85rem;color:var(--text)}
+.cdc-option small{font-size:.76rem;color:var(--text2);margin-top:6px}
+.cdc-option:has(:checked){background:var(--p50);box-shadow:0 0 0 10px var(--p50);border-radius:6px}
+.cdc-full{color:var(--text2);cursor:default}
+.cdc-summary{position:sticky;top:90px}
+.cdc-summary>p{font-size:.87rem;line-height:1.6;margin:14px 0}
+.cdc-summary dl{margin:20px 0}
+.cdc-summary dt{font-size:.77rem;color:var(--text2);margin-bottom:6px}
+.cdc-summary dd{font-size:.9rem;margin:0;font-weight:600}
+.cdc-summary label{display:block;font-size:.86rem;font-weight:650;margin-bottom:10px}
+.cdc-summary select{width:100%;padding:12px;font:inherit;color:var(--text);border:1px solid var(--p200);border-radius:8px;background:white}
+.cdc-summary .cdc-note{font-size:.78rem;padding:12px;background:var(--p50);border-radius:8px}
+.dif-shell .cdc-summary .btn-solid{width:100%;min-height:48px}
+.cdc-staff-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.cdc-staff-actions p{flex-basis:100%;line-height:1.5}
+.cdc-date-filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.cdc-date-filter input{padding:12px;border:1px solid var(--p200);background:white;border-radius:8px;font:inherit;color:var(--text)}
+.cdc-table-scroll{overflow:auto}
+.cdc-table{border-collapse:collapse;width:100%;min-width:740px;background:white;font-size:.85rem}
+.cdc-table th{text-align:left;background:var(--p50);font-weight:650}
+.cdc-table th,.cdc-table td{padding:16px;border-bottom:1px solid var(--p200);vertical-align:top;line-height:1.5}
+.cdc-table small{display:block;color:var(--text2);margin-top:6px}
+.cdc-table form{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cdc-table .dif-secondary{font-size:.78rem;min-height:40px}
+.cdc-sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:850px){.cdc-booking{grid-template-columns:minmax(0,1fr)}.cdc-summary{position:static}}
+@media(max-width:520px){.cdc-activities{grid-template-columns:minmax(0,1fr);gap:8px}.cdc-activities a{flex-direction:row;justify-content:space-between;align-items:center;padding:16px}.cdc-activities strong{font-size:1rem}.cdc-date-filter{align-items:stretch;flex-direction:column}}
+.cdc-page{width:100%;min-width:0}
+.cdc-table-scroll{width:100%;min-width:0}
+.cdc-more summary{padding:20px 0;color:var(--p700);font-size:.9rem;cursor:pointer;font-weight:650}
+@media(max-width:520px){.cdc-table{min-width:0;background:none}.cdc-table thead{display:none}.cdc-table tbody{display:grid;gap:16px}.cdc-table tr{display:block;background:white;border:1px solid var(--p200);border-radius:12px;padding:16px}.cdc-table td{display:block;border:0;padding:8px 0;overflow-wrap:anywhere}.cdc-table td::before{content:attr(data-label);display:block;font-size:.72rem;font-weight:600;color:var(--text2);margin-bottom:5px}.cdc-table .dif-secondary{min-height:44px}}

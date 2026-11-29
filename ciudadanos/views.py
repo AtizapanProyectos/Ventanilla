@@ -23,7 +23,7 @@ from django.db.models import Case, When, Value, IntegerField, Q
 
 Ciudadano = get_user_model()
 from .models import *
-from . import adultos_mayores, citas_medicas, infantiles, panel_clinico, proveedores, procuraduria, servicio_social
+from . import comunitarios, adultos_mayores, citas_medicas, infantiles, panel_clinico, proveedores, procuraduria, servicio_social
 
 SERVICIOS_DIF = (
     ('Área Médica', 'Citas médicas y dentales.', ('Cita Médica', 'Cita Dental')),
@@ -338,6 +338,8 @@ def perfil_ciudadano(request):
 @login_required(login_url='iniciar_sesion')
 def iniciar_tramite(request, tramite_id):
     tramite = get_object_or_404(Tramite, id=tramite_id)
+    if tramite.es_centro_comunitario:
+        return comunitarios.catalogo(request, tramite)
     if tramite.servicio_estancia:
         return infantiles.iniciar(request, tramite)
     if tramite.es_adulto_mayor:
@@ -427,7 +429,7 @@ def mis_tramites(request):
     proxima_cita = citas_usuario.first()
 
     for sol in mis_solicitudes:
-        if sol.tramite.servicio_procuraduria or sol.tramite.servicio_estancia or sol.tramite.es_adulto_mayor or sol.tramite.es_cita_medica or sol.tramite.es_servicio_social or sol.tramite.es_alta_proveedor:
+        if sol.tramite.es_centro_comunitario or sol.tramite.servicio_procuraduria or sol.tramite.servicio_estancia or sol.tramite.es_adulto_mayor or sol.tramite.es_cita_medica or sol.tramite.es_servicio_social or sol.tramite.es_alta_proveedor:
             cita = getattr(sol, 'cita', None)
         else:
             cita = citas_usuario.filter(tramite=sol.tramite).first()
@@ -458,7 +460,7 @@ def puede_abrir_panel(user):
             or procuraduria.revisar_permitido(user)
             or procuraduria.atender_permitido(user, 'socioeconomico')
             or procuraduria.atender_permitido(user, 'psicologia')
-            or infantiles.personal(user) or adultos_mayores.personal(user))
+            or infantiles.personal(user) or adultos_mayores.personal(user) or comunitarios.personal(user))
 
 # 2. Tu nueva vista de Login para Funcionarios
 def login_funcionario(request):
@@ -498,7 +500,7 @@ def panel_funcionario(request):
         'tramite', 'cita', 'persona_social', 'ciudadano__expediente_clinico',
     ).order_by('fecha_creacion')
     
-    todas_las_citas = Cita.objects.filter(Q(estado='Programada') | Q(estado='Pendiente', tramite__es_adulto_mayor=True)).order_by('fecha', 'hora')
+    todas_las_citas = Cita.objects.filter(Q(estado='Programada') | Q(estado='Pendiente', tramite__es_adulto_mayor=True) | Q(estado='Pendiente', tramite__es_centro_comunitario=True)).order_by('fecha', 'hora')
     if not es_funcionario(request.user):
         filtro = Q(pk__in=[])
         if panel_clinico.personal_clinico(request.user):
@@ -510,6 +512,8 @@ def panel_funcionario(request):
         filtro |= procuraduria.filtro_personal(request.user)
         if infantiles.personal(request.user):
             filtro |= ~Q(tramite__servicio_estancia='')
+        if comunitarios.personal(request.user):
+            filtro |= Q(tramite__es_centro_comunitario=True)
         if adultos_mayores.personal(request.user):
             filtro |= Q(tramite__es_adulto_mayor=True)
         todas_las_solicitudes = todas_las_solicitudes.filter(filtro)
@@ -521,7 +525,7 @@ def panel_funcionario(request):
     citas_pasadas = todas_las_citas.filter(fecha__lt=hoy)
 
     for sol in todas_las_solicitudes:
-        if sol.tramite.servicio_procuraduria or sol.tramite.servicio_estancia or sol.tramite.es_adulto_mayor or sol.tramite.es_cita_medica or sol.tramite.es_servicio_social or sol.tramite.es_alta_proveedor:
+        if sol.tramite.es_centro_comunitario or sol.tramite.servicio_procuraduria or sol.tramite.servicio_estancia or sol.tramite.es_adulto_mayor or sol.tramite.es_cita_medica or sol.tramite.es_servicio_social or sol.tramite.es_alta_proveedor:
             sol.cita_agendada = getattr(sol, 'cita', None)
             continue
         cita = Cita.objects.filter(ciudadano=sol.ciudadano, tramite=sol.tramite, estado='Programada').first()
@@ -539,6 +543,8 @@ def panel_funcionario(request):
 @user_passes_test(puede_abrir_panel, login_url='login_funcionario')
 def revisar_solicitud(request, solicitud_id):
     solicitud = get_object_or_404(Solicitud, id=solicitud_id)
+    if solicitud.tramite.es_centro_comunitario:
+        return redirect('cdc_detalle', solicitud.pk)
     if solicitud.tramite.servicio_estancia:
         return redirect('infantil_detalle', solicitud.pk)
     if solicitud.tramite.es_adulto_mayor:
@@ -584,6 +590,8 @@ def revisar_solicitud(request, solicitud_id):
 def corregir_solicitud(request, solicitud_id):
     # 👇 CAMBIO: antes filtraba por nombre_ciudadano=request.user.username
     solicitud = get_object_or_404(Solicitud, id=solicitud_id, ciudadano=request.user)
+    if solicitud.tramite.es_centro_comunitario:
+        return redirect('cdc_detalle', solicitud.pk)
     if solicitud.tramite.servicio_estancia:
         return redirect('infantil_detalle', solicitud.pk)
     if solicitud.tramite.es_adulto_mayor:
@@ -623,6 +631,8 @@ def corregir_solicitud(request, solicitud_id):
 @login_required(login_url='iniciar_sesion')
 def agendar_cita(request, solicitud_id):
     solicitud = get_object_or_404(Solicitud, id=solicitud_id, ciudadano=request.user)
+    if solicitud.tramite.es_centro_comunitario:
+        return redirect('cdc_detalle', solicitud.pk)
     if solicitud.tramite.servicio_estancia:
         return redirect('social_agenda', solicitud.pk)
     if solicitud.tramite.es_adulto_mayor:
