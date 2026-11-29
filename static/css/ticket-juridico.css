@@ -1,0 +1,76 @@
+.adulto-detail{max-width:1120px;display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:24px 36px;align-items:start}
+.adulto-detail-heading{grid-column:1/-1}
+.adulto-detail-heading h1{font-size:clamp(1.6rem,3vw,2.1rem);margin:0 0 8px;line-height:1.25;color:var(--p900)}
+.adulto-detail-heading>p{color:var(--text2);font-size:.95rem;margin:0}
+.juridico-ticket{grid-column:1;grid-row:2;background:white;color:var(--text);border-radius:16px;overflow:hidden;box-shadow:0 8px 36px #28204412;border:1px solid var(--p200);border-top:5px solid var(--p700)}
+.juridico-ticket-head{padding:20px 26px 24px;text-align:center}
+.juridico-ticket-logos{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:20px}
+.juridico-ticket-logos img{display:block;object-fit:contain}
+.juridico-ticket-logos img:first-child{width:52px;height:74px}
+.juridico-ticket-logos img:last-child{width:145px;height:78px;object-position:right center}
+.juridico-ticket-head h2{font-size:1.7rem;line-height:1.2;color:var(--p800);margin:0 0 10px}
+.juridico-ticket-head>p{font-size:.86rem;line-height:1.5;color:var(--text2);max-width:34ch;margin:0 auto 16px}
+.juridico-ticket-status{display:inline-block;padding:7px 12px;background:var(--p50);color:var(--p800);border-radius:6px;font-size:.76rem;font-weight:650;line-height:1.4}
+.juridico-ticket-status.is-confirmed{background:#e9f5ef;color:#205b40}
+.juridico-ticket-schedule{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;background:var(--p50);padding:20px 26px;border-block:1px solid var(--p100)}
+.juridico-ticket-schedule span,.juridico-ticket-person>span,.juridico-ticket-info dt,.juridico-ticket-footer dt{display:block;color:var(--text2);font-size:.73rem;font-weight:600;margin-bottom:6px}
+.juridico-ticket-schedule strong{display:block;font-size:1.05rem;line-height:1.4;color:var(--p800)}
+.juridico-ticket-schedule time{display:block;font-size:.87rem;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums}
+.juridico-ticket-schedule>div:last-child{border-left:1px solid var(--p200);padding-left:24px}
+.juridico-ticket-schedule>div:last-child time{font-size:2rem;font-weight:750;line-height:1.2;color:var(--p800)}
+.juridico-ticket-body{padding:24px 26px}
+.juridico-ticket-person h3{font-size:1.15rem;line-height:1.4;margin:0;color:var(--p900);overflow-wrap:anywhere}
+.juridico-ticket-info{display:grid;gap:18px;margin:22px 0 0}
+.juridico-ticket-info dd{margin:0;font-size:.9rem;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.juridico-ticket-address{display:block;font-weight:400;color:var(--text2);font-size:.83rem;margin-top:6px}
+.juridico-ticket-docs{padding:22px 26px;border-top:1px dashed var(--p300)}
+.juridico-ticket-docs h3{font-size:1rem;margin:0 0 8px}
+.juridico-ticket-docs>p{font-size:.82rem;color:var(--text2);line-height:1.55;margin:0 0 12px}
+.juridico-ticket-docs ul{padding-left:18px;margin:0 0 16px;font-size:.8rem;line-height:1.55}
+.juridico-ticket-docs li+li{margin-top:8px}
+.juridico-ticket-docs .juridico-ticket-note,.juridico-ticket-note{font-size:.76rem;line-height:1.55;padding:12px;background:var(--p50);border-radius:6px;margin:16px 0 0;color:var(--text2)}
+.juridico-ticket-note strong{display:block;color:var(--p800);margin-bottom:3px}
+.juridico-ticket-footer{padding:18px 26px;background:#faf9fd;border-top:1px solid var(--p100)}
+.juridico-ticket-footer dl{display:grid;gap:12px;margin:0}
+.juridico-ticket-footer dd{font-size:.79rem;font-weight:650;letter-spacing:.02em;overflow-wrap:anywhere;margin:0}
+.juridico-ticket-footer>p{margin:18px 0 0;font-size:.71rem;color:var(--text2)}
+.juridico-ticket-actions{grid-column:1;grid-row:3;text-align:center}
+.adulto-detail .juridico-ticket-actions .btn-solid{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:48px}
+.juridico-ticket-actions svg{width:20px;height:20px}
+.juridico-ticket-actions p{font-size:.77rem;line-height:1.6;color:var(--text2);margin:12px 0}
+.adulto-detail-information{grid-column:2;grid-row:2/span 2;min-width:0;padding-top:8px}
+.adulto-detail-information>h2{font-size:1.2rem;margin:0 0 8px}
+.adulto-detail-information>p{font-size:.86rem;color:var(--text2);line-height:1.6;margin:0 0 24px}
+.adulto-detail-section{border-top:1px solid var(--p200);padding:0}
+.adulto-detail-section:last-child{border-bottom:1px solid var(--p200)}
+.adulto-detail-section summary{padding:20px 4px;cursor:pointer;font-size:.93rem;font-weight:650;line-height:1.45}
+.adulto-detail-section dl{display:grid;gap:20px;margin:0;padding:4px 4px 24px}
+.adulto-detail-section dt{font-size:.77rem;color:var(--text2);line-height:1.5;margin-bottom:5px}
+.adulto-detail-section dd{font-size:.88rem;line-height:1.6;margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.adulto-detail-notice{font-size:.83rem;line-height:1.65;padding:0 4px 20px}
+.adulto-detail-notice p+p{margin-top:14px}
+.adulto-detail-followup{margin:28px 0}
+.adulto-detail-followup h2{font-size:1.2rem;margin-bottom:16px}
+.adulto-sin-cita{grid-column:1;grid-row:2}
+.adulto-sin-cita h2{font-size:1.25rem}
+.adulto-sin-cita p{margin:12px 0 22px}
+.adulto-detail ::selection{background:var(--p200);color:var(--p900)}
+@media(max-width:800px){.adulto-detail{grid-template-columns:minmax(0,1fr);max-width:560px;gap:20px}.adulto-detail-information{grid-column:1;grid-row:4;margin-top:12px}.juridico-ticket-head,.juridico-ticket-body,.juridico-ticket-docs,.juridico-ticket-footer{padding-inline:22px}.juridico-ticket-schedule{padding-inline:22px}.juridico-ticket-schedule>div:last-child{padding-left:18px}.juridico-ticket-schedule>div:last-child time{font-size:1.8rem}}
+@media print{
+ @page{size:A4;margin:12mm}
+ body:has(.adulto-detail){background:white!important}
+ body:has(.adulto-detail)>nav,body:has(.adulto-detail)>footer,body:has(.adulto-detail) .wa-fab{display:none!important}
+ .adulto-detail{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ .adulto-detail>[data-comprobante]{display:block!important;max-width:128mm!important;width:100%!important;margin:0 auto!important;border:1px solid #d6d1e7!important;border-top:4px solid #5142a8!important;box-shadow:none!important;border-radius:10px!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .juridico-ticket-head{padding:10px 20px 14px}.juridico-ticket-logos{margin-bottom:10px}
+ .juridico-ticket-logos img:first-child{height:54px;width:40px}.juridico-ticket-logos img:last-child{height:56px;width:116px}
+ .juridico-ticket-head h2{font-size:20px}.juridico-ticket-head>p{font-size:11px;margin-bottom:10px}
+ .juridico-ticket-status{font-size:10px;padding:5px 9px}
+ .juridico-ticket-schedule{padding:12px 20px}.juridico-ticket-schedule>div:last-child time{font-size:26px}
+ .juridico-ticket-body{padding:16px 20px}.juridico-ticket-person h3{font-size:15px}
+ .juridico-ticket-info{gap:12px;margin-top:16px}.juridico-ticket-info dd{font-size:12px}.juridico-ticket-info dt{font-size:10px}
+ .juridico-ticket-address{font-size:11px}.juridico-ticket-docs{padding:14px 20px}
+ .juridico-ticket-docs h3{font-size:13px}.juridico-ticket-docs>p,.juridico-ticket-docs ul{font-size:10px;line-height:1.45}
+ .juridico-ticket-docs li+li{margin-top:5px}.juridico-ticket-docs .juridico-ticket-note{font-size:9px;padding:8px;margin-top:10px}
+ .juridico-ticket-footer{padding:12px 20px}.juridico-ticket-footer dl{gap:8px}.juridico-ticket-footer dt{font-size:9px;margin-bottom:3px}.juridico-ticket-footer dd{font-size:10px}.juridico-ticket-footer>p{font-size:9px;margin-top:12px}
+}

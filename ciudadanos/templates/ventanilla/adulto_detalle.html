@@ -1,9 +1,45 @@
 {% extends 'base.html' %}{% load static %}{% block content %}
-<link rel="stylesheet" href="{% static 'css/citas.css' %}"><link rel="stylesheet" href="{% static 'css/procuraduria.css' %}">
-<main class="dif-shell social-start"><a class="dif-back" href="{% if es_personal %}{% url 'panel_funcionario' %}{% else %}{% url 'mis_tramites' %}{% endif %}">← Volver</a><header class="dif-hero"><p class="dif-kicker">{{ solicitud.folio }}</p><h1>Atención al Adulto Mayor</h1><p>{{ registro.estado }}</p></header>
-{% if registro.requiere_valoracion %}<section class="dif-card"><h2>Pendiente de valoración jurídica</h2><p>Se requiere asesoría y valoración de protección antes de determinar la procedencia de un convenio. La atención continúa disponible.</p></section>{% endif %}
-<section class="dif-card" data-comprobante><h2>{% if registro.datos.servicio_atencion == 'convenio' %}Orientación para convenio{% else %}Asesoría jurídica{% endif %}</h2>{% if cita %}<div class="dif-ticket-logos"><img src="{% static 'assets/Ati.png' %}" alt="Atizapán"><img src="{% static 'assets/DIF.png' %}" alt="DIF"></div><p>{{ cita.folio_cita }}<br>{{ registro.estado }}<br><strong>{{ cita.fecha|date:'l j F Y' }} · {{ cita.hora|time:'H:i' }}</strong><br>Profesional: {% if cita.funcionario %}{{ cita.funcionario.nombre }} {{ cita.funcionario.apellidos }}{% else %}Pendiente de asignación{% endif %}<br>{{ registro.datos.sede_nombre }}<br>{{ direccion_atencion|default:'Ubicación pendiente de confirmar con la Procuraduría.' }}</p><p>Solicitante: {{ registro.datos.nombre_solicitante }}<br>Persona adulta mayor: {{ registro.datos.nombre_adulto }}</p><h3>Para tu atención</h3><ul>{% for texto in recomendaciones %}<li>{{ texto }}</li>{% endfor %}</ul><p>La falta de documentos no impide la orientación inicial. Esta cita no garantiza la formalización de un convenio.</p><button class="dif-secondary" type="button" onclick="window.print()">Imprimir comprobante</button>{% if cita.estado == 'Cancelada' or cita.estado == 'Reprogramada' or cita.estado == 'Atendida' or cita.estado == 'No asistió' %}<p><a href="{% url 'iniciar_tramite' solicitud.tramite_id %}">Solicitar una nueva cita</a></p>{% endif %}{% else %}<a class="btn-solid" href="{% url 'adulto_agenda' solicitud.pk %}">Elegir cita</a>{% endif %}</section>
-<section class="dif-card"><h2>Información de la solicitud</h2><dl class="social-data-grid">{% for titulo,valor in datos %}<div><dt>{{ titulo }}</dt><dd>{{ valor }}</dd></div>{% endfor %}</dl></section>
-<section class="dif-card"><h2>Para tu cita</h2><ul>{% for texto in recomendaciones %}<li>{{ texto }}</li>{% endfor %}</ul><p>La falta de documentación no impide recibir orientación inicial.</p></section>
-{% if es_personal and cita %}<section class="dif-card"><h2>Seguimiento del personal jurídico</h2>{% if error %}<p class="dif-alert">{{ error }}</p>{% endif %}<form method="post">{% csrf_token %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}<p><button class="btn-solid">Guardar seguimiento</button></p></form></section>{% endif %}
-<section class="dif-card"><h2>Aviso y consideraciones</h2>{% for parrafo in aviso %}<p>{{ parrafo }}</p>{% endfor %}</section></main>{% endblock %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}">
+<link rel="stylesheet" href="{% static 'css/procuraduria.css' %}">
+<link rel="stylesheet" href="{% static 'css/ticket-juridico.css' %}">
+<main class="dif-shell adulto-detail">
+  <header class="adulto-detail-heading">
+    <a class="dif-back" href="{% if es_personal %}{% url 'panel_funcionario' %}{% else %}{% url 'mis_tramites' %}{% endif %}">← {% if es_personal %}Panel de atención{% else %}Mis trámites{% endif %}</a>
+    <h1>Atención al Adulto Mayor</h1><p>Consulta tu comprobante y la información de tu solicitud.</p>
+  </header>
+  {% if cita %}
+  <article class="juridico-ticket" data-comprobante aria-labelledby="ticket-titulo">
+    <header class="juridico-ticket-head">
+      <div class="juridico-ticket-logos"><img src="{% static 'assets/Ati.png' %}" alt="Ayuntamiento de Atizapán de Zaragoza" width="55" height="80"><img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF" width="145" height="80"></div>
+      <h2 id="ticket-titulo">Comprobante de cita</h2><p>Procuraduría Municipal de Protección al Adulto Mayor</p>
+      <span class="juridico-ticket-status{% if cita.estado == 'Programada' %} is-confirmed{% endif %}">{{ registro.estado }}</span>
+    </header>
+    <section class="juridico-ticket-schedule" aria-label="Fecha y hora de la cita">
+      <div><span>Fecha de atención</span><strong>{{ cita.fecha|date:'l'|capfirst }}</strong><time datetime="{{ cita.fecha|date:'Y-m-d' }}">{{ cita.fecha|date:'j F Y' }}</time></div>
+      <div><span>Hora</span><time datetime="{{ cita.hora|time:'H:i' }}">{{ cita.hora|time:'H:i' }}</time></div>
+    </section>
+    <div class="juridico-ticket-body">
+      <div class="juridico-ticket-person"><span>Persona adulta mayor</span><h3>{{ registro.datos.nombre_adulto }}</h3></div>
+      <dl class="juridico-ticket-info">
+        <div><dt>Servicio</dt><dd>{% if registro.datos.servicio_atencion == 'convenio' %}Orientación para convenio de buenos cuidados, apoyo y mutuo respeto{% else %}Asesoría jurídica{% endif %}</dd></div>
+        {% if registro.datos.nombre_solicitante != registro.datos.nombre_adulto %}<div><dt>Persona solicitante</dt><dd>{{ registro.datos.nombre_solicitante }}</dd></div>{% endif %}
+        <div><dt>Personal jurídico</dt><dd>{% if cita.funcionario %}{{ cita.funcionario.nombre }} {{ cita.funcionario.apellidos }}{% else %}Pendiente de asignación{% endif %}</dd></div>
+        <div><dt>Sede de atención</dt><dd>{{ registro.datos.sede_nombre|default:'Procuraduría Municipal de Protección al Adulto Mayor' }}<span class="juridico-ticket-address">{{ direccion_atencion|default:'Ubicación pendiente de confirmar con la Procuraduría.' }}</span></dd></div>
+      </dl>
+      {% if registro.requiere_valoracion %}<p class="juridico-ticket-note">Se requiere valoración jurídica y de protección antes de determinar la procedencia de un convenio.</p>{% endif %}
+    </div>
+    <section class="juridico-ticket-docs" aria-labelledby="documentos-titulo"><h3 id="documentos-titulo">Documentos para tu atención</h3><p>Si cuentas con ellos, lleva:</p><ul>{% for texto in recomendaciones %}<li>{{ texto }}</li>{% endfor %}</ul><p class="juridico-ticket-note"><strong>Puedes recibir orientación inicial sin documentos.</strong> Esta cita no garantiza la formalización de un convenio.</p></section>
+    <footer class="juridico-ticket-footer"><dl><div><dt>Folio de cita</dt><dd>{{ cita.folio_cita }}</dd></div><div><dt>Folio de solicitud</dt><dd>{{ solicitud.folio }}</dd></div></dl><p>Sistema Municipal DIF · Atizapán de Zaragoza</p></footer>
+  </article>
+  <div class="juridico-ticket-actions"><button class="btn-solid" type="button" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7zM16 11h1"/></svg>Imprimir comprobante</button><p>También puedes elegir “Guardar como PDF” en la ventana de impresión.</p>{% if cita.estado == 'Cancelada' or cita.estado == 'Reprogramada' or cita.estado == 'Atendida' or cita.estado == 'No asistió' %}<a class="dif-secondary" href="{% url 'iniciar_tramite' solicitud.tramite_id %}">Solicitar una nueva cita</a>{% endif %}</div>
+  {% else %}
+  <section class="dif-card adulto-sin-cita"><h2>Tu solicitud está lista para agendar</h2><p>Elige un día y horario para recibir atención jurídica.</p><a class="btn-solid" href="{% url 'adulto_agenda' solicitud.pk %}">Elegir fecha y horario</a></section>
+  {% endif %}
+  <aside class="adulto-detail-information">
+    <h2>Información de la solicitud</h2><p>Despliega cada sección para consultar los datos registrados.</p>
+    {% for titulo,datos in secciones %}<details class="adulto-detail-section"><summary>{{ titulo }}</summary><dl>{% for etiqueta,valor in datos %}<div><dt>{{ etiqueta }}</dt><dd>{{ valor }}</dd></div>{% endfor %}</dl></details>{% endfor %}
+    {% if es_personal and cita %}<section class="adulto-detail-followup"><h2>Seguimiento jurídico</h2>{% if error %}<p class="dif-alert" role="alert">{{ error }}</p>{% endif %}<form method="post">{% csrf_token %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}<p><button class="btn-solid">Guardar seguimiento</button></p></form></section>{% endif %}
+    <details class="adulto-detail-section"><summary>Aviso y consideraciones</summary><div class="adulto-detail-notice">{% for parrafo in aviso %}<p>{{ parrafo }}</p>{% endfor %}</div></details>
+  </aside>
+</main>
+{% endblock %}

@@ -12,7 +12,7 @@ from django.views.decorators.cache import never_cache
 
 from .agenda_comunitaria import (abogados_disponibles, disponibilidad_juridica, personal_juridico,
                                 admite_solicitud_sin_asignar, bloqueado)
-from .comunitarios_forms import AdultoMayorForm
+from .comunitarios_forms import AdultoMayorForm, RIESGOS
 from .models import Cita, Ciudadano, SedeSocial, Solicitud, SolicitudAdultoMayor, Tramite
 from .procuraduria import _turnos, domicilio
 from .social_forms import datos_cuenta, serializable
@@ -194,10 +194,31 @@ def detalle(request,pk):
                     registro.notas_personal=formulario.cleaned_data['notas_personal']
                     registro.save(update_fields=['estado','requiere_valoracion','datos','notas_personal','actualizado'])
                     return redirect('adulto_detalle',pk)
-    etiquetas={n:(f.label or n.replace('_',' ').capitalize()) for n,f in AdultoMayorForm().fields.items()}
-    etiquetas['edad_solicitante']='Edad de la persona solicitante'
-    datos=[(etiquetas[n],v) for n,v in registro.datos.items() if n in etiquetas and v]
+    campos=AdultoMayorForm().fields
+    def dato_visible(nombre):
+        valor=registro.datos.get(nombre)
+        campo=campos.get(nombre)
+        if isinstance(campo,forms.ChoiceField):
+            return dict(campo.choices).get(valor,valor)
+        if isinstance(campo,forms.DateField) and valor:
+            from django.utils.formats import date_format
+            try:
+                return date_format(datetime.fromisoformat(str(valor)).date(),'j F Y')
+            except ValueError:
+                pass
+        return valor
+    grupos=(
+        ('Persona solicitante',('nombre_solicitante','nacimiento_solicitante','edad_solicitante','solicitante','nombre_adulto','parentesco','conocimiento')),
+        ('Contacto y domicilio',('telefono','correo','domicilio')),
+        ('Motivo y antecedentes de la atención',('servicio','motivo','personas','procedimiento','situacion','documentos','desacuerdos',*(r[0] for r in RIESGOS))),
+    )
+    secciones=[]
+    for titulo,nombres in grupos:
+        datos=[('Edad de la persona solicitante' if n=='edad_solicitante' else campos[n].label,dato_visible(n))
+               for n in nombres if registro.datos.get(n) not in (None,'')]
+        if datos:
+            secciones.append((titulo,datos))
     sede=SedeSocial.objects.filter(pk=registro.datos.get('sede_id')).first()
     return render(request,'ventanilla/adulto_detalle.html',{'registro':registro,'solicitud':registro.solicitud,'cita':cita,
-        'es_personal':es_personal,'formulario':formulario,'error':error,'datos':datos,'aviso':AVISO,'recomendaciones':RECOMENDACIONES,
+        'es_personal':es_personal,'formulario':formulario,'error':error,'secciones':secciones,'aviso':AVISO,'recomendaciones':RECOMENDACIONES,
         'direccion_atencion':registro.datos.get('sede_direccion') or (sede.direccion if sede else '')})

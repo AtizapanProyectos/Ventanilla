@@ -235,7 +235,11 @@ class ComunitariosTests(TestCase):
         cita=registro.solicitud.cita
         self.assertIsNone(cita.funcionario_id)
         self.assertEqual(cita.estado,'Pendiente')
-        self.assertContains(self.client.get(reverse('adulto_detalle',args=[registro.solicitud_id])),'Pendiente de asignación')
+        detalle=self.client.get(reverse('adulto_detalle',args=[registro.solicitud_id]))
+        self.assertContains(detalle,'Pendiente de asignación')
+        self.assertContains(detalle,'Comprobante de cita')
+        self.assertContains(detalle,'1 Enero 1990')
+        self.assertNotContains(detalle,'<dd>asesoria</dd>')
         self.client.force_login(self.otro)
         segundo=self.iniciar_adulto()
         self.assertContains(self.reservar_adulto(segundo),'ya no está disponible')
