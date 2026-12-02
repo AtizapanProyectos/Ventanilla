@@ -14,6 +14,8 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-llave-maestra-dif-202
 DEBUG = config('DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*', cast=Csv())
+if 'difdigital.atizapan.gob.mx' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('difdigital.atizapan.gob.mx')
 
 # ---------------------------------------------------------------------------
 # Aplicaciones instaladas
@@ -139,12 +141,14 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 AUTH_USER_MODEL = 'ciudadanos.Ciudadano'
 CSRF_FAILURE_VIEW = 'ciudadanos.views.csrf_error'
 
-# Dominios de confianza para CSRF (Railway)
+# Dominios de confianza para el acceso institucional y Railway.
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
     default='https://*.up.railway.app',
     cast=Csv(),
 )
+if 'https://difdigital.atizapan.gob.mx' not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append('https://difdigital.atizapan.gob.mx')
 
 AUTHENTICATION_BACKENDS = ['ciudadanos.asignaciones.AsignacionesBackend', 'django.contrib.auth.backends.ModelBackend']
 
