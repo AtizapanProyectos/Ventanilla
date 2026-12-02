@@ -735,6 +735,16 @@ class AsignacionFuncionario(models.Model):
     area = models.ForeignKey(Direccion, on_delete=models.CASCADE, null=True, blank=True)
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, null=True, blank=True)
     activa = models.BooleanField(default=True)
+    puede_consultar = models.BooleanField('Consultar expedientes y citas', default=True)
+    puede_validar = models.BooleanField('Validar documentos y confirmar lugares', default=True)
+    puede_capturar = models.BooleanField('Capturar y modificar información', default=True)
+    puede_finalizar = models.BooleanField('Finalizar atención y registrar asistencia', default=True)
+    puede_cancelar = models.BooleanField('Cancelar o reprogramar citas', default=True)
+    puede_descargar = models.BooleanField('Descargar documentos', default=True)
+    personalizar_permisos = models.BooleanField('Usar solamente los permisos seleccionados', default=False,
+        help_text='Desactivado: permisos operativos completos del trámite. Activado sin seleccionar permisos: sin acceso operativo.')
+    permisos_personalizados = models.ManyToManyField('auth.Permission', blank=True,
+        limit_choices_to={'content_type__app_label':'ciudadanos'}, related_name='+')
 
     class Meta:
         verbose_name = 'asignación de funcionario'

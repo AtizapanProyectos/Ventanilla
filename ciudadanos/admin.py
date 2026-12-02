@@ -372,6 +372,13 @@ class AsignacionFuncionarioAdmin(admin.ModelAdmin):
     list_filter = ('activa', 'area', 'tramite')
     search_fields = ('usuario__curp', 'usuario__nombre', 'usuario__apellidos')
     autocomplete_fields = ('usuario', 'tramite')
+    filter_horizontal = ('permisos_personalizados',)
+    fieldsets = (
+        ('Funcionario y ámbito', {'fields': ('usuario','area','tramite','activa')}),
+        ('Acciones permitidas', {'fields': ('puede_consultar','puede_validar','puede_capturar','puede_finalizar','puede_cancelar','puede_descargar')}),
+        ('Permisos específicos (opcional)', {'fields': ('personalizar_permisos','permisos_personalizados'),
+          'description': 'Los permisos seleccionados se limitan al trámite o área asignados; no otorgan administración de usuarios.'}),
+    )
 
 
 @admin.register(OfertaComunitaria)
