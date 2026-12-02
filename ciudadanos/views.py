@@ -141,7 +141,7 @@ def registro(request):
                 return render(request, 'registro.html', {'error': 'Este correo electrónico ya está en uso.'})
             raise
 
-        login(request, nuevo_ciudadano)
+        login(request, nuevo_ciudadano, backend="django.contrib.auth.backends.ModelBackend")
         request.session['registro_completado'] = nuevo_ciudadano.pk
         return redirect('registro_exito')
 
@@ -182,7 +182,7 @@ def activar_cuenta(request, uidb64, token):
             documento.verificado = True
             documento.save()
             
-        login(request, user)
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         return render(request, 'registro_exito.html')
     else:
         return render(request, 'registro_invalido.html')
@@ -451,7 +451,7 @@ def mis_tramites(request):
 
 # 1. Definimos la función que comprueba si es superuser (funcionario)
 def es_funcionario(user):
-    return user.is_authenticated and user.is_superuser
+    return user.is_authenticated and (user.is_superuser or user.has_perm('ciudadanos.operar_tramites_generales'))
 
 
 def puede_abrir_panel(user):
@@ -518,6 +518,11 @@ def panel_funcionario(request):
             filtro |= Q(tramite__es_adulto_mayor=True)
         todas_las_solicitudes = todas_las_solicitudes.filter(filtro)
         todas_las_citas = todas_las_citas.filter(filtro)
+    from .asignaciones import restringido, tramites_usuario
+    if restringido(request.user):
+        permitidos=tramites_usuario(request.user)
+        todas_las_solicitudes=todas_las_solicitudes.filter(tramite__in=permitidos)
+        todas_las_citas=todas_las_citas.filter(tramite__in=permitidos)
     hoy = timezone.localdate()
 
     citas_hoy = todas_las_citas.filter(fecha=hoy)

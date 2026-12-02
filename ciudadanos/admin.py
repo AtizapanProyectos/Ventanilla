@@ -364,3 +364,18 @@ class ReservaComunitariaAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(AsignacionFuncionario)
+class AsignacionFuncionarioAdmin(admin.ModelAdmin):
+    list_display = ('usuario', 'area', 'tramite', 'activa')
+    list_filter = ('activa', 'area', 'tramite')
+    search_fields = ('usuario__curp', 'usuario__nombre', 'usuario__apellidos')
+    autocomplete_fields = ('usuario', 'tramite')
+
+
+@admin.register(OfertaComunitaria)
+class OfertaComunitariaAdmin(admin.ModelAdmin):
+    list_display = ('actividad', 'sede', 'responsable', 'dias', 'horario_texto')
+    list_filter = ('sede', 'actividad')
+    search_fields = ('actividad__nombre', 'responsable')

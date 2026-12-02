@@ -145,3 +145,7 @@ CSRF_TRUSTED_ORIGINS = config(
     default='https://*.up.railway.app',
     cast=Csv(),
 )
+
+AUTHENTICATION_BACKENDS = ['ciudadanos.asignaciones.AsignacionesBackend', 'django.contrib.auth.backends.ModelBackend']
+
+MIDDLEWARE.append('ciudadanos.asignaciones.AmbitoFuncionarioMiddleware')

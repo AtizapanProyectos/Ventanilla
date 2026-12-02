@@ -224,6 +224,11 @@ def expediente_detalle(request, pk):
         ciudadano=expediente.ciudadano, tramite__es_cita_medica=True,
     ).select_related('tramite', 'consulta_clinica').order_by('-fecha', '-hora'))
     documentos = list(expediente.documentos.defer('contenido').order_by('-fecha_subida'))
+    from .asignaciones import restringido, tramites_usuario
+    if restringido(request.user):
+        ids=set(tramites_usuario(request.user).values_list('pk',flat=True))
+        citas=[c for c in citas if c.tramite_id in ids]
+        documentos=[d for d in documentos if not d.consulta_id or d.consulta.cita.tramite_id in ids]
     bitacora = [(expediente.creado, 'Se abrió el expediente')]
     bitacora.extend((cita.fecha_creacion, f'Se programó {cita.folio_cita}') for cita in citas)
     bitacora.extend(

@@ -4,6 +4,7 @@ from uuid import uuid4
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +13,7 @@ from django.views.decorators.cache import never_cache
 
 from .agenda_comunitaria import bloqueado
 from .models import (ActividadComunitaria, Cita, Ciudadano, HorarioComunitario,
-                     PersonaSocial, ReservaComunitaria, Solicitud, Tramite)
+                     PersonaSocial, ReservaComunitaria, Solicitud, Tramite, SedeSocial)
 
 CERRADOS = ('Cancelada', 'Reprogramada')
 
@@ -28,12 +29,13 @@ def reservas_horario(horario, fecha):
 @login_required(login_url='iniciar_sesion')
 @never_cache
 def catalogo(request, tramite):
-    actividades=ActividadComunitaria.objects.filter(activa=True,horarios__activo=True,horarios__sede__activa=True).distinct()
+    actividades=ActividadComunitaria.objects.filter(activa=True).filter(Q(horarios__activo=True,horarios__sede__activa=True)|Q(ofertas__isnull=False)).distinct()
     actividad_id=request.POST.get('actividad') or request.GET.get('actividad')
     if actividad_id and not actividad_id.isdecimal():
         raise Http404
     actividad=get_object_or_404(actividades,pk=actividad_id) if actividad_id else None
     horarios=HorarioComunitario.objects.filter(actividad=actividad,activo=True,sede__activa=True).select_related('sede') if actividad else []
+    ofertas=actividad.ofertas.select_related('sede').all() if actividad else []
     personas=request.user.personas_sociales.exclude(clave='titular')
     error=''
     ahora=timezone.localtime()
@@ -78,6 +80,13 @@ def catalogo(request, tramite):
                     Cita.objects.create(solicitud=solicitud,tramite=tramite,ciudadano=request.user,fecha=fecha,hora=horario.inicio,
                         estado='Programada' if horario.confirmado else 'Pendiente',folio_cita=f'CITA-{uuid4().hex[:15].upper()}')
                     return redirect('cdc_detalle',solicitud.pk)
+    sedes=SedeSocial.objects.filter(ofertacomunitaria__actividad=actividad,activa=True).distinct() if actividad else SedeSocial.objects.none()
+    sede_id=request.GET.get('sede') or request.POST.get('sede')
+    if sede_id and not sede_id.isdecimal(): raise Http404
+    sede=(sedes.filter(pk=sede_id).first() if sede_id else None) or sedes.first()
+    if sede:
+        horarios=horarios.filter(sede=sede)
+        ofertas=ofertas.filter(sede=sede)
     opciones=[]
     if actividad:
         ids=[h.pk for h in horarios]
@@ -93,7 +102,7 @@ def catalogo(request, tramite):
                     continue
                 opciones.append({'fecha':fecha,'horario':h,'libres':max(0,h.cupo-ocupacion.get((h.pk,fecha),0))})
     return render(request,'ventanilla/cdc_catalogo.html',{'tramite':tramite,'actividades':actividades,'actividad':actividad,
-        'opciones':opciones,'personas':personas,'error':error})
+        'opciones':opciones,'personas':personas,'error':error,'ofertas':ofertas,'sedes':sedes,'sede':sede})
 
 
 @login_required(login_url='iniciar_sesion')
@@ -144,6 +153,9 @@ def asistencia(request):
     except ValueError:
         fecha=timezone.localdate()
     reservas=ReservaComunitaria.objects.filter(solicitud__cita__fecha=fecha).select_related('solicitud__cita','solicitud__ciudadano').order_by('solicitud__cita__hora','pk')
+    from .asignaciones import restringido, tramites_usuario
+    if restringido(request.user):
+        reservas=reservas.filter(solicitud__tramite__in=tramites_usuario(request.user))
     ahora=timezone.localtime().replace(tzinfo=None)
     for reserva in reservas:
         reserva.puede_registrar=datetime.combine(fecha,reserva.solicitud.cita.hora)<=ahora

@@ -35,10 +35,17 @@ def ocupacion_turno(tramite, sede, fecha, hora):
 
 def personal_juridico(incluir_inactivos=False):
     usuarios = Ciudadano.objects.all() if incluir_inactivos else Ciudadano.objects.filter(is_active=True, is_staff=True)
+    from .models import AsignacionFuncionario
+    registros=AsignacionFuncionario.objects.all()
+    if not incluir_inactivos:
+        registros=registros.filter(activa=True)
+    asignados=registros.filter(
+        Q(tramite__es_adulto_mayor=True)|Q(area__tramite__es_adulto_mayor=True)).values('usuario_id')
     return usuarios.filter(
+        Q(pk__in=asignados) |
         Q(user_permissions__content_type__app_label='ciudadanos', user_permissions__codename='atender_adulto_mayor')
         | Q(groups__permissions__content_type__app_label='ciudadanos', groups__permissions__codename='atender_adulto_mayor')
-    ).distinct().order_by('curp')
+    ).filter(Q(asignaciones_operativas__isnull=True)|Q(pk__in=asignados)).distinct().order_by('curp')
 
 
 def solicitudes_sin_asignar(desde, hasta):

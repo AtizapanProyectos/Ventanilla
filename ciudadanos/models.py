@@ -109,6 +109,7 @@ class Direccion(models.Model):
 class Tramite(models.Model):
     nombre = models.CharField(max_length=200)
     descripcion = models.TextField(blank=True, null=True)
+    indicaciones = models.TextField(blank=True)
     direccion = models.ForeignKey(Direccion, on_delete=models.CASCADE)
     tiempo = models.CharField(max_length=50)
     costo = models.CharField(max_length=50)
@@ -192,6 +193,7 @@ class Solicitud(models.Model):
             ('atender_psicologia', 'Puede atender consultas psicológicas'),
             ('atender_estancias', 'Puede atender citas e inscripciones de estancias infantiles'),
             ('atender_adulto_mayor', 'Puede atender citas jurídicas de Adultos Mayores'),
+            ('operar_tramites_generales', 'Puede operar trámites generales asignados'),
             ('atender_comunitario', 'Puede gestionar reservas y asistencia de Centros de Desarrollo Comunitario'),
         ]
 
@@ -678,6 +680,7 @@ class ActividadComunitaria(models.Model):
 
 
 class HorarioComunitario(models.Model):
+    oferta = models.ForeignKey('OfertaComunitaria', on_delete=models.SET_NULL, null=True, blank=True)
     actividad = models.ForeignKey(ActividadComunitaria, on_delete=models.CASCADE, related_name='horarios')
     sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE, related_name='horarios_comunitarios')
     dia = models.PositiveSmallIntegerField(choices=[(i,n) for i,n in enumerate(('Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'))])
@@ -725,3 +728,40 @@ class ReservaComunitaria(models.Model):
 
     def __str__(self):
         return self.solicitud.folio
+
+
+class AsignacionFuncionario(models.Model):
+    usuario = models.ForeignKey(Ciudadano, on_delete=models.CASCADE, related_name='asignaciones_operativas')
+    area = models.ForeignKey(Direccion, on_delete=models.CASCADE, null=True, blank=True)
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, null=True, blank=True)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'asignación de funcionario'
+        verbose_name_plural = 'asignaciones de funcionarios por área o trámite'
+        constraints = [models.CheckConstraint(condition=(
+            models.Q(area__isnull=False,tramite__isnull=True)|models.Q(area__isnull=True,tramite__isnull=False)),
+            name='asignacion_area_o_tramite')]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if bool(self.area_id)==bool(self.tramite_id):
+            raise ValidationError('Selecciona un área o un trámite, exclusivamente.')
+        if self.usuario_id and not self.usuario.is_staff:
+            raise ValidationError('El usuario debe tener activada la opción staff en su cuenta.')
+
+    def __str__(self):
+        return f'{self.usuario} · {self.tramite or self.area}'
+
+
+class OfertaComunitaria(models.Model):
+    actividad = models.ForeignKey(ActividadComunitaria, on_delete=models.CASCADE, related_name='ofertas')
+    sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE)
+    responsable = models.CharField(max_length=200, blank=True)
+    dias = models.CharField(max_length=200)
+    horario_texto = models.CharField(max_length=100)
+    fuente = models.CharField(max_length=200, default='PDF CDC recibido el 02/12/2026')
+
+    class Meta:
+        verbose_name = 'oferta oficial comunitaria'
+        verbose_name_plural = 'ofertas oficiales comunitarias'

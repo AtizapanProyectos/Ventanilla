@@ -21,7 +21,7 @@ class CentrosComunitariosTests(TestCase):
         self.staff.groups.add(Group.objects.get(name='Centros de Desarrollo Comunitario'))
         self.tramite=Tramite.objects.get(es_centro_comunitario=True)
         self.horario=HorarioComunitario.objects.get(actividad__nombre='Manualidades',dia=0)
-        self.horario.cupo=1;self.horario.save()
+        self.horario.cupo=1;self.horario.activo=True;self.horario.save()
         self.fecha=date(2026,11,30)
         self.ahora=datetime(2026,11,30,8,tzinfo=ZoneInfo('America/Mexico_City'))
         m=patch('django.utils.timezone.localtime',side_effect=lambda *args,**kwargs:self.ahora);m.start();self.addCleanup(m.stop)
