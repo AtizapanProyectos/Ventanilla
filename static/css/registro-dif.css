@@ -1,0 +1,65 @@
+.registro-dif{width:100%;max-width:1180px;margin:0 auto;padding:48px 24px 72px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.65fr);gap:52px;align-items:start}
+.registro-institucion{position:sticky;top:104px;min-width:0}
+.registro-logos{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0 0 36px;padding-bottom:24px;border-bottom:1px solid var(--p200)}
+.registro-logos img{object-fit:contain}
+.registro-logos img:first-child{width:54px;height:80px}
+.registro-logos img:last-child{width:170px;height:86px}
+.registro-institucion h1{font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.18;letter-spacing:-.025em;color:var(--p900);margin:0 0 20px}
+.registro-institucion>p{color:var(--text2);font-size:.95rem;line-height:1.75;margin:0}
+.registro-guia{list-style:none;margin:36px 0;padding:0;display:grid;gap:28px}
+.registro-guia li{display:flex;align-items:flex-start;gap:14px}
+.registro-guia li>span{flex:0 0 30px;height:30px;border:1px solid var(--p200);border-radius:50%;display:grid;place-items:center;color:var(--p700);font-size:.8rem;font-weight:650}
+.registro-guia strong{font-size:.91rem;display:block;margin:3px 0 6px}
+.registro-guia p{font-size:.83rem;line-height:1.6;color:var(--text2);margin:0}
+.registro-ayuda{border-top:1px solid var(--p200);padding-top:24px}
+.registro-ayuda strong{font-size:.88rem}
+.registro-ayuda p{font-size:.82rem;color:var(--text2);line-height:1.7;margin:10px 0 16px}
+.registro-ayuda a{font-size:.85rem;font-weight:650;color:var(--p700);text-underline-offset:4px}
+.registro-formulario{min-width:0;background:white;padding:36px;border:1px solid var(--p200);border-radius:16px}
+.registro-formulario>header{padding-bottom:28px;border-bottom:1px solid var(--p100);margin-bottom:28px}
+.registro-formulario h2{font-size:1.6rem;line-height:1.3;margin:0 0 10px;color:var(--p900)}
+.registro-formulario>header p{font-size:.89rem;line-height:1.6;color:var(--text2);margin:0;max-width:55ch}
+.registro-seccion{border:0;padding:0;margin:0 0 32px;min-width:0}
+.registro-seccion+.registro-seccion{border-top:1px solid var(--p100);padding-top:12px}
+.registro-seccion legend{font-size:1.05rem;font-weight:700;padding:0 0 6px;width:100%;color:var(--p800)}
+.registro-descripcion{font-size:.82rem;line-height:1.6;color:var(--text2);margin:0 0 22px}
+.registro-dif .input-group{margin-bottom:20px;min-width:0;gap:8px}
+.registro-dif .input-group label{font-size:.82rem;line-height:1.5;color:var(--text);font-weight:600}
+.registro-dif label small{font-size:.72rem;color:var(--text2);font-weight:400;margin-left:5px}
+.registro-dif .input-group :is(input,select){min-width:0;max-width:100%;width:100%;min-height:46px;border:1px solid var(--p200);border-radius:8px;background:white;color:var(--text);padding:11px 12px;font:inherit;font-size:.89rem;caret-color:var(--p700)}
+.registro-dif .input-group select{cursor:pointer;padding-right:30px}
+.registro-dif .input-group input::placeholder{color:var(--text2);opacity:.85}
+.registro-dif .input-group input[readonly]{background:#f7f6fb;color:var(--text2);border-color:#e7e4f2}
+.registro-dif .input-group :is(input,select):focus-visible,.registro-dif :focus-visible{outline:2px solid var(--p600);outline-offset:3px;box-shadow:none}
+.registro-dif .registro-checkbox{display:flex;align-items:center;gap:10px;font-size:.83rem;line-height:1.5;margin-bottom:20px;cursor:pointer}
+.registro-checkbox input{width:18px;height:18px;accent-color:var(--p700);flex-shrink:0}
+.registro-dif [hidden]{display:none!important}
+.registro-nota{font-size:.8rem;line-height:1.6;color:var(--text2);margin:0 0 20px;padding:12px 14px;background:var(--p50);border-radius:8px}
+.registro-dif .ocr-upload-zone{width:100%;min-height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--p400);background:var(--p50);color:var(--p800);border-radius:10px;padding:22px;cursor:pointer;font:inherit;margin:4px 0 20px;text-align:center;transition:background .18s,border-color .18s}
+.registro-dif .ocr-upload-zone:hover{border-color:var(--p700);background:var(--p100)}
+.registro-dif .ocr-upload-zone svg{width:30px;height:30px;flex-shrink:0}
+.registro-dif .ocr-upload-zone span{font-weight:650;font-size:.9rem;line-height:1.5}
+.registro-dif .ocr-upload-zone small{font-size:.76rem;line-height:1.5;color:var(--text2)}
+.registro-file{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.registro-curp{padding:16px;background:var(--p50);border-radius:10px}
+.registro-curp>small{font-size:.73rem;color:var(--text2);line-height:1.5}
+.registro-dif .registro-curp input{background:white;font-weight:600;letter-spacing:.025em}
+.registro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.registro-ancho{grid-column:1/-1}
+.registro-telefono{display:flex;align-items:center;border:1px solid var(--p200);border-radius:8px;min-width:0;background:white}
+.registro-telefono>span{padding:0 12px;color:var(--text2);font-size:.83rem;border-right:1px solid var(--p100)}
+.registro-dif .registro-telefono input{border:0;background:transparent}
+.registro-captcha{margin:8px 0 24px;max-width:100%}
+.registro-dif .registro-submit{width:100%;display:block;padding:14px;min-height:48px;font-size:.95rem}
+.registro-dif .registro-submit:hover{background:var(--p800)}
+.registro-dif .registro-submit:disabled{opacity:.65;cursor:wait}
+.registro-footer{text-align:center;font-size:.84rem;line-height:1.6;padding-top:22px;border-top:1px solid var(--p100);color:var(--text2)}
+.registro-footer a{color:var(--p700);font-weight:600;margin-left:4px;text-underline-offset:4px}
+.registro-error{background:#fff1f3;border:1px solid #e9b8c2;color:#822337;border-radius:8px;padding:14px;font-size:.86rem;line-height:1.6;margin-bottom:24px}
+.registro-dif .error-text,.registro-dif .errorlist{color:#822337;font-size:.8rem;line-height:1.6}
+.registro-dif .input-error{border-color:#b23c55!important}
+.registro-dif ::selection{background:var(--p200);color:var(--p900)}
+@media(max-width:900px){.registro-dif{grid-template-columns:minmax(0,1fr);max-width:720px;gap:28px;padding:28px 20px 48px}.registro-institucion{position:static}.registro-logos{margin-bottom:24px;padding-bottom:18px}.registro-institucion h1{font-size:2rem;max-width:20ch;margin-bottom:12px}.registro-guia{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 0}.registro-guia li{gap:8px}.registro-guia p,.registro-ayuda{display:none}.registro-guia strong{font-size:.8rem}.registro-formulario{padding:28px}}
+@media(max-width:480px){.registro-dif{padding:24px 12px 40px;gap:24px}.registro-logos{gap:16px}.registro-logos img:first-child{width:46px;height:68px}.registro-logos img:last-child{width:150px;height:74px}.registro-institucion h1{font-size:1.8rem}.registro-institucion>p{font-size:.86rem}.registro-guia{gap:12px}.registro-guia li{flex-direction:column}.registro-guia li>span{flex-basis:auto;width:26px;height:26px}.registro-formulario{padding:24px 18px}.registro-grid{grid-template-columns:minmax(0,1fr)}.registro-dif .input-group :is(input,select){font-size:16px}.registro-formulario h2{font-size:1.4rem}.registro-captcha{overflow-x:auto}.registro-seccion{margin-bottom:28px}}
+@media(prefers-reduced-motion:reduce){.registro-dif *{animation:none!important;transition:none!important}}
+@media(max-width:900px){body:has(.registro-dif) .wa-fab{display:none}}

@@ -1,185 +1,64 @@
-{% extends 'base.html' %}
-{% load static %}
-
+{% extends 'base.html' %}{% load static %}
 {% block content %}
-<!-- Agregamos el script oficial de Google reCAPTCHA -->
+<link rel="stylesheet" href="{% static 'css/registro-dif.css' %}">
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 <script src="{% static 'js/proveedores.js' %}" defer></script>
-
-<!-- AQUÍ INICIA EL FONDO ANIMADO: Reemplazamos la <section> vieja por este div -->
-<div class="wave-auth-bg">
-  <div class="auth-box" style="max-width: 860px; padding: 50px;">
-    <div class="auth-header">
-      <h2>Crear cuenta ciudadana</h2>
-    </div>
-    
-    <form id="form-registro" class="auth-form" method="POST" action="{% url 'registro' %}" enctype="multipart/form-data">
+<main class="registro-dif">
+  <aside class="registro-institucion">
+    <div class="registro-logos"><img src="{% static 'assets/Ati.png' %}" width="60" height="90" alt="Ayuntamiento de Atizapán de Zaragoza"><img src="{% static 'assets/DIF.png' %}" width="175" height="90" alt="Sistema Municipal DIF de Atizapán de Zaragoza"></div>
+    <h1>Crea tu cuenta en DIF Digital</h1>
+    <p>Consulta servicios, agenda citas y da seguimiento a tus solicitudes desde un mismo lugar.</p>
+    <ol class="registro-guia"><li><span>1</span><div><strong>Identifícate</strong><p>Carga tu CURP en PDF para recuperar tus datos.</p></div></li><li><span>2</span><div><strong>Completa tus datos</strong><p>Agrega tu domicilio y un teléfono de contacto.</p></div></li><li><span>3</span><div><strong>Crea tu acceso</strong><p>Registra tu correo y elige una contraseña.</p></div></li></ol>
+    <div class="registro-ayuda"><strong>Una cuenta para tus trámites</strong><p>Tu CURP será tu usuario de acceso. Si ya te registraste, puedes usar tu cuenta existente.</p><a href="{% url 'inicio' %}">Ya tengo cuenta →</a></div>
+  </aside>
+  <div class="registro-formulario">
+    <header><h2>Registro ciudadano</h2><p>Comienza con tu documento de CURP y completa los datos de contacto.</p></header>
+    {% if error %}<div class="registro-error" role="alert">{{ error }}</div>{% endif %}
+    <p id="registro-alerta" class="registro-error" role="alert" hidden tabindex="-1"></p>
+    <form id="form-registro" class="auth-form" method="post" action="{% url 'registro' %}" enctype="multipart/form-data">
       {% csrf_token %}
-      <div class="input-group">
-        <label for="tipo-persona">Tipo de persona</label>
-        <select name="tipo_persona" id="tipo-persona" required>
-          <option value="fisica"{% if perfil_proveedor.tipo_persona.value == 'fisica' %} selected{% endif %}>Persona Física</option>
-          <option value="moral"{% if perfil_proveedor.tipo_persona.value == 'moral' %} selected{% endif %}>Persona Moral (Persona Jurídica Colectiva)</option>
-        </select>
-      </div>
-      <div id="datos-proveedor-registro">
-        <div class="input-group"><label for="rfc-proveedor">RFC del proveedor (opcional para persona física)</label>
-          <input id="rfc-proveedor" name="rfc" maxlength="13" value="{{ perfil_proveedor.rfc.value|default:'' }}">{{ perfil_proveedor.rfc.errors }}
+      <fieldset class="registro-seccion"><legend>Tu identidad</legend><p class="registro-descripcion">Los datos personales se completarán con el PDF de tu CURP.</p>
+        <div class="input-group"><label for="tipo-persona">Tipo de persona</label><select name="tipo_persona" id="tipo-persona" required><option value="fisica"{% if perfil_proveedor.tipo_persona.value == 'fisica' %} selected{% endif %}>Persona física</option><option value="moral"{% if perfil_proveedor.tipo_persona.value == 'moral' %} selected{% endif %}>Persona moral (persona jurídica colectiva)</option></select></div>
+        <div id="datos-proveedor-registro">
+          <div class="input-group"><label for="rfc-proveedor">RFC del proveedor <small>Opcional para persona física</small></label><input id="rfc-proveedor" name="rfc" maxlength="13" value="{{ perfil_proveedor.rfc.value|default:'' }}" autocomplete="off">{{ perfil_proveedor.rfc.errors }}</div>
+          <div class="input-group"><label for="razon-social">Razón social</label><input id="razon-social" name="razon_social" maxlength="250" value="{{ perfil_proveedor.razon_social.value|default:'' }}">{{ perfil_proveedor.razon_social.errors }}</div>
+          <label class="registro-checkbox"><input type="checkbox" name="tiene_representante"{% if perfil_proveedor.tiene_representante.value %} checked{% endif %}> Actúo mediante representante legal</label>
+          <p class="registro-nota" data-aviso-moral>Para persona moral, utiliza la CURP del representante legal.</p>
         </div>
-        <div class="input-group"><label for="razon-social">Razón social (persona moral)</label>
-          <input id="razon-social" name="razon_social" maxlength="250" value="{{ perfil_proveedor.razon_social.value|default:'' }}">{{ perfil_proveedor.razon_social.errors }}
+        <button type="button" class="ocr-upload-zone" id="drop-zone" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 2H5v20h14V7zM14 2v6h5M8 13h8M8 17h5"/></svg><span>Selecciona o arrastra tu CURP</span><small id="curp-ayuda">Documento oficial en formato PDF</small></button>
+        <input type="file" id="curp-file" name="curp_file" accept=".pdf" class="registro-file" required aria-label="Documento de CURP en PDF">
+        <div class="input-group registro-curp"><label for="ext-curp">CURP <small>Tu usuario de acceso</small></label><input type="text" id="ext-curp" name="curp" placeholder="Se completará al cargar tu PDF" readonly class="readonly-input"><small>Usarás esta clave para iniciar sesión.</small></div>
+        <div class="registro-grid">
+          <div class="input-group"><label for="ext-nombre">Nombre(s)</label><input id="ext-nombre" name="nombre" placeholder="Autocompletado" readonly class="readonly-input"></div>
+          <div class="input-group"><label for="ext-paterno">Primer apellido</label><input id="ext-paterno" name="paterno" placeholder="Autocompletado" readonly class="readonly-input"></div>
+          <div class="input-group"><label for="ext-materno">Segundo apellido</label><input id="ext-materno" name="materno" placeholder="Autocompletado" readonly class="readonly-input"></div>
+          <div class="input-group"><label for="ext-fecha">Fecha de nacimiento</label><input id="ext-fecha" name="fecha_nacimiento" placeholder="DD/MM/AAAA" readonly class="readonly-input"></div>
+          <div class="input-group"><label for="genero-input">Género</label><select id="genero-input" name="genero" required><option value="">Selecciona una opción</option><option>Hombre</option><option>Mujer</option><option>Otro</option><option>Prefiero no decirlo</option></select></div>
         </div>
-        <label><input type="checkbox" name="tiene_representante"{% if perfil_proveedor.tiene_representante.value %} checked{% endif %}> Actúo mediante representante legal</label>
-        <p>Para persona moral, utiliza la CURP del representante legal para crear la cuenta.</p>
-      </div>
-      
-      <!-- ZONA DE CARGA OCR (Restringida a PDF oficial) -->
-      <div class="ocr-upload-zone" id="drop-zone">
-        <svg viewBox="0 0 24 24" fill="none" stroke="var(--p600)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>Haz clic o arrastra aquí tu archivo de CURP</span>
-        <small>Solo se admiten documentos en formato PDF oficial</small>
-      </div>
-       <input type="file" id="curp-file" name="curp_file" accept=".pdf" style="display: none;" required>
-      
-      <!-- DATOS EXTRAÍDOS -->
-      <div class="input-group" style="margin-bottom: 16px; background: var(--teal-bg); padding: 16px; border-radius: var(--r-sm); border: 1px solid rgba(29, 160, 122, 0.3);">
-        <label style="color: var(--teal); font-weight: 700; font-size: 14px;">CURP (Tu usuario de acceso)</label>
-        <input type="text" id="ext-curp" name="curp" placeholder="Se autocompletará con tu documento" readonly class="readonly-input" style="font-weight: 700; color: var(--text); background: var(--white) !important; letter-spacing: 1px;">
-        <small style="color: var(--teal); font-weight: 600; margin-top: 6px; display: block;">⚠️ Importante: Esta Clave Única será tu usuario oficial para iniciar sesión.</small>
-      </div>
-
-      <div class="extracted-data-grid">
-        <div class="input-group">
-          <label>Nombre(s)</label>
-          <input type="text" id="ext-nombre" name="nombre" placeholder="Autocompletado" readonly class="readonly-input">
-        </div>
-        <div class="input-group">
-          <label>Primer apellido</label>
-          <input type="text" id="ext-paterno" name="paterno" placeholder="Autocompletado" readonly class="readonly-input">
-        </div>
-        <div class="input-group">
-          <label>Segundo apellido</label>
-          <input type="text" id="ext-materno" name="materno" placeholder="Autocompletado" readonly class="readonly-input">
-        </div>
-        <div class="input-group">
-          <label>Fecha de Nacimiento</label>
-          <input type="text" id="ext-fecha" name="fecha_nacimiento" placeholder="DD/MM/AAAA" readonly class="readonly-input">
-        </div>
-      </div>
-
-      <!-- BLOQUE DE DOMICILIO COMPLETO -->
-      <div class="address-grid" style="margin-bottom: 12px;">
-        <div class="input-group">
-          <label for="cp">Código Postal</label>
-          <input type="text" id="cp" name="cp" placeholder="Ej. 52900" required maxlength="5" inputmode="numeric" autocomplete="postal-code">
-        </div>
-        <div class="input-group address-span" style="position: relative;">
-          <label for="colonia">Colonia</label>
-          <input type="text" id="colonia" name="colonia" placeholder="Escribe tu colonia" required maxlength="150">
-        </div>
-      </div>
-
-      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-        <div class="input-group" style="margin-bottom: 0;">
-          <label>Calle</label>
-          <input type="text" name="calle" placeholder="Ej. Av. Independencia" required>
-        </div>
-        <div class="input-group" style="margin-bottom: 0;">
-          <label>Número</label>
-          <input type="text" name="numero" placeholder="Ej. 14 o S/N" required>
-        </div>
-        <div class="input-group" style="margin-bottom: 0;">
-          <label>Mz / Lt</label>
-          <input type="text" name="mz" placeholder="Opcional">
-        </div>
-      </div>
-
-      <!-- CONTACTO Y GÉNERO -->
-      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
-        
-        <!-- Dropdown Personalizado de Género -->
-        <div class="input-group" style="flex: 1; margin-bottom: 0; position: relative;">
-          <label>Género</label>
-          <!-- Input oculto que enviará el dato real a Django -->
-          <input type="hidden" id="genero-input" name="genero">
-          
-          <!-- La caja visible que reemplaza al select nativo -->
-          <div class="custom-select-box" id="genero-box">
-            <span id="genero-text" style="color: var(--p400);">Seleccionar...</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="color: var(--p600);"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </div>
-
-          <!-- El menú desplegable con el estilo institucional -->
-          <div id="genero-dropdown" class="custom-dropdown">
-            <div class="dropdown-item" data-value="Hombre">Hombre</div>
-            <div class="dropdown-item" data-value="Mujer">Mujer</div>
-            <div class="dropdown-item" data-value="Otro">Otro</div>
-            <div class="dropdown-item" data-value="Prefiero no decirlo">Prefiero no decirlo</div>
-          </div>
-        </div>
-
-        <div class="input-group" style="flex: 1; margin-bottom: 0;">
-          <label>Correo electrónico</label>
-          <input type="email" name="email" placeholder="ejemplo@correo.com" required autocomplete="email">
-        </div>
-      </div>
-<!-- NUEVO BLOQUE: TELÉFONOS (MÉXICO +52) -->
-      <div style="display: flex; gap: 12px; margin-bottom: 6px;">
-        
-        <!-- Teléfono Celular -->
-        <div class="input-group" style="flex: 1; margin-bottom: 0;">
-          <label>Teléfono Celular <small style="color: var(--p400); font-weight: 400;">(10 dígitos)</small></label>
-          <div style="display: flex; align-items: center; border: 1px solid var(--p200); border-radius: var(--r-sm); background: var(--white); overflow: hidden; height: 46px;">
-            <span style="padding: 0 12px; background: var(--p50); color: var(--p600); font-weight: 600; border-right: 1px solid var(--p200); height: 100%; display: flex; align-items: center; font-size: 14px;">+52</span>
-            <input type="tel" id="telefono-cel" name="telefono_cel" placeholder="5512345678" maxlength="10" minlength="10" style="border: none; outline: none; padding: 0 12px; width: 100%; font-family: inherit; font-size: 14.5px; background: transparent;" autocomplete="tel">
-          </div>
-        </div>
-
-        <!-- Teléfono de Casa -->
-        <div class="input-group" style="flex: 1; margin-bottom: 0;">
-          <label>Teléfono de Casa <small style="color: var(--p400); font-weight: 400;">(10 dígitos)</small></label>
-          <div style="display: flex; align-items: center; border: 1px solid var(--p200); border-radius: var(--r-sm); background: var(--white); overflow: hidden; height: 46px;">
-            <span style="padding: 0 12px; background: var(--p50); color: var(--p600); font-weight: 600; border-right: 1px solid var(--p200); height: 100%; display: flex; align-items: center; font-size: 14px;">+52</span>
-            <input type="tel" id="telefono-casa" name="telefono_casa" placeholder="5512345678" maxlength="10" minlength="10" style="border: none; outline: none; padding: 0 12px; width: 100%; font-family: inherit; font-size: 14.5px; background: transparent;" autocomplete="tel">
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Contenedor visual para los errores de teléfono -->
-      <div id="telefono-error" class="error-text" style="display: none; margin-bottom: 16px;"></div>
-      
-      <!-- BLOQUE DE CONTRASEÑA -->
-      <div style="display: flex; gap: 12px; align-items: flex-start;">
-        <div class="input-group" style="flex: 1; margin-bottom: 4px;">
-          <label>Contraseña</label>
-          <input type="password" id="password" name="password" placeholder="Mín. 6 caracteres, 1 número, 1 signo" required>
-        </div>
-        <div class="input-group" style="flex: 1; margin-bottom: 4px;">
-          <label>Confirmar Contraseña</label>
-          <input type="password" id="password-conf" name="password-conf" placeholder="Repite tu contraseña" required>
-        </div>
-      </div>
-      <div id="password-error" class="error-text" style="display: none;"></div>
-     
-
-      <!-- CAPTCHA GOOGLE OFICIAL (Con llave pública de pruebas) -->
-      <div style="display: flex; justify-content: center; margin: 10px 0;">
-        <div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
-      </div>
-      
-      <button type="submit" class="btn-solid" style="width: 100%; margin-top: 8px; font-size: 15px; padding: 14px;">
-        Crear cuenta ciudadana
-      </button>
+      </fieldset>
+      <fieldset class="registro-seccion"><legend>Domicilio y contacto</legend><p class="registro-descripcion">Escribe tu domicilio y registra al menos un teléfono de 10 dígitos.</p>
+        <div class="registro-grid">
+          <div class="input-group"><label for="cp">Código postal</label><input id="cp" name="cp" placeholder="Ej. 52900" required maxlength="5" inputmode="numeric" autocomplete="postal-code"></div>
+          <div class="input-group"><label for="colonia">Colonia</label><input id="colonia" name="colonia" placeholder="Escribe tu colonia" required maxlength="150" autocomplete="address-level3"></div>
+          <div class="input-group registro-ancho"><label for="calle">Calle</label><input id="calle" name="calle" placeholder="Ej. Av. Independencia" required autocomplete="address-line1"></div>
+          <div class="input-group"><label for="numero">Número exterior</label><input id="numero" name="numero" placeholder="Ej. 14 o S/N" required></div>
+          <div class="input-group"><label for="mz">Manzana / lote <small>Opcional</small></label><input id="mz" name="mz" placeholder="Manzana y lote"></div>
+          <div class="input-group"><label for="telefono-cel">Teléfono celular</label><div class="registro-telefono"><span>+52</span><input type="tel" id="telefono-cel" name="telefono_cel" placeholder="10 dígitos" maxlength="10" minlength="10" inputmode="tel" autocomplete="tel"></div></div>
+          <div class="input-group"><label for="telefono-casa">Teléfono de casa</label><div class="registro-telefono"><span>+52</span><input type="tel" id="telefono-casa" name="telefono_casa" placeholder="10 dígitos" maxlength="10" minlength="10" inputmode="tel"></div></div>
+        </div><div id="telefono-error" class="error-text" role="alert" style="display:none"></div>
+      </fieldset>
+      <fieldset class="registro-seccion"><legend>Datos de acceso</legend><p class="registro-descripcion">Elige una contraseña de al menos 6 caracteres, con un número y un signo.</p>
+        <div class="input-group"><label for="correo-registro">Correo electrónico</label><input type="email" id="correo-registro" name="email" placeholder="ejemplo@correo.com" required autocomplete="email"></div>
+        <div class="registro-grid">
+          <div class="input-group"><label for="password">Contraseña</label><input type="password" id="password" name="password" placeholder="Crea tu contraseña" required autocomplete="new-password"></div>
+          <div class="input-group"><label for="password-conf">Confirmar contraseña</label><input type="password" id="password-conf" name="password-conf" placeholder="Repite tu contraseña" required autocomplete="new-password"></div>
+        </div><div id="password-error" class="error-text" role="alert" style="display:none"></div>
+        <div class="registro-captcha"><div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div></div>
+        <button type="submit" class="btn-solid registro-submit">Crear mi cuenta</button>
+      </fieldset>
     </form>
-    
-    <div class="auth-footer">
-      <span>¿Ya tienes una cuenta?</span>
-      <a href="/">Inicia sesión aquí</a>
-    </div>
+    <div class="registro-footer">¿Ya tienes cuenta? <a href="{% url 'inicio' %}">Inicia sesión</a></div>
   </div>
-</div>
-<!-- AQUÍ TERMINA EL FONDO ANIMADO -->
-
-<script src="{% static 'js/registro.js' %}"></script> 
-{% endblock content %}
+</main>
+<script src="{% static 'js/registro.js' %}"></script>
+{% endblock %}

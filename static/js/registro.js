@@ -1,16 +1,25 @@
 document.addEventListener('DOMContentLoaded', function() {
     
+    function mostrarMensaje(texto) {
+        const mensaje = document.getElementById('registro-alerta');
+        if (!mensaje) return;
+        mensaje.textContent = texto;
+        mensaje.hidden = false;
+        mensaje.focus();
+    }
     // --- 1. LÓGICA DE CARGA DE ARCHIVO (AUTOMÁTICA Y DRAG & DROP) ---
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('curp-file');
 
     function procesarArchivo(file) {
         if (!file || file.type !== "application/pdf") {
-            alert("Seguridad: Por favor, sube únicamente el documento PDF oficial.");
+            mostrarMensaje("Seguridad: Por favor, sube únicamente el documento PDF oficial.");
             resetDropZone();
             return;
         }
 
+        dropZone.disabled = true;
+        dropZone.setAttribute('aria-busy', 'true');
         dropZone.innerHTML = `
             <svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
             <span style="color: var(--teal);">Extrayendo datos de forma segura...</span>
@@ -31,6 +40,10 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(response => response.json())
         .then(result => {
             if(result.success) {
+                dropZone.disabled = false;
+                dropZone.removeAttribute('aria-busy');
+                dropZone.style.pointerEvents = 'auto';
+                document.getElementById('registro-alerta').hidden = true;
                 // Autocompletar campos visuales
                 document.getElementById('ext-curp').value = result.data.curp;
                 document.getElementById('ext-nombre').value = result.data.nombre;
@@ -40,21 +53,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 dropZone.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                    <span style="color: var(--teal);">¡Datos autocompletados correctamente!</span>
+                    <span style="color: var(--teal);">CURP leída correctamente. Haz clic para cambiar el PDF.</span>
                 `;
             } else {
-                alert("Error al leer el documento: " + result.error);
+                mostrarMensaje("Error al leer el documento: " + result.error);
                 resetDropZone();
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert("Error de conexión con el servidor.");
+            mostrarMensaje("Error de conexión con el servidor.");
             resetDropZone();
         });
     }
 
     function resetDropZone() {
+        dropZone.disabled = false;
+        dropZone.removeAttribute('aria-busy');
+        ['ext-curp','ext-nombre','ext-paterno','ext-materno','ext-fecha'].forEach(id => { document.getElementById(id).value = ''; });
         dropZone.style.pointerEvents = "auto";
         dropZone.style.borderColor = "var(--p400)";
         dropZone.style.background = "var(--p50)";
@@ -67,6 +83,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if(dropZone && fileInput) {
+        fileInput.addEventListener('invalid', () => {
+            mostrarMensaje('Carga tu CURP en PDF para completar tus datos.');
+            dropZone.focus();
+        });
         dropZone.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', function() {
             if(this.files && this.files[0]) procesarArchivo(this.files[0]);
@@ -169,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const extNombre = document.getElementById("ext-nombre").value;
             if(!extNombre) {
                 e.preventDefault();
-                alert("Por favor carga tu documento de CURP y extrae los datos antes de continuar.");
+                mostrarMensaje("Por favor carga tu documento de CURP y extrae los datos antes de continuar.");
                 return;
             }
 
@@ -178,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if(generoVal && !generoVal.value) {
                 e.preventDefault();
                 if(generoBox) generoBox.classList.add('input-error');
-                alert("Por favor selecciona tu género.");
+                mostrarMensaje("Por favor selecciona tu género.");
                 return;
             }
 
@@ -267,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 e.preventDefault();
                 e.stopPropagation();
                 if(telCasaInput) telCasaInput.classList.add('input-error');
-                alert("El Teléfono de Casa debe contener exactamente 10 dígitos numéricos.");
+                mostrarMensaje("El Teléfono de Casa debe contener exactamente 10 dígitos numéricos.");
                 telCasaInput.focus();
                 return false;
             }
@@ -298,10 +318,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // E. Verificación Oficial de Google reCAPTCHA
-            const recaptchaResponse = grecaptcha.getResponse();
+            const recaptchaResponse = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
             if(recaptchaResponse.length === 0) {
                 e.preventDefault();
-                alert("Seguridad: Por favor, marca la casilla 'No soy un robot'.");
+                mostrarMensaje("Seguridad: Por favor, marca la casilla 'No soy un robot'.");
                 return;
             }
 
