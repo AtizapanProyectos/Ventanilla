@@ -167,8 +167,6 @@ def detalle(request,pk):
                     estado='Pendiente'
                 if cita.estado in ('Cancelada','Reprogramada','Atendida','No asistió') and estado!=cita.estado:
                     error='La cita ya está cerrada. Inicia una nueva solicitud para otra atención.'
-                elif estado in ('Atendida','No asistió') and cita.fecha>timezone.localdate():
-                    error='Ese estado solo puede registrarse a partir del día de la cita.'
                 else:
                     if not cita.funcionario_id and estado not in ('Cancelada','Reprogramada'):
                         usuario=Ciudadano.objects.select_for_update().get(pk=request.user.pk)

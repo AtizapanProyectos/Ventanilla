@@ -126,8 +126,6 @@ def detalle(request,pk):
                 error='Selecciona una acción válida.'
             elif cita.estado in ('Cancelada','Reprogramada','Atendida','No asistió'):
                 error='Esta reserva ya está cerrada.'
-            elif accion in ('asistio','ausente') and datetime.combine(cita.fecha,cita.hora)>timezone.localtime().replace(tzinfo=None):
-                error='La asistencia se registra a partir de la hora de la actividad.'
             elif not es_personal and datetime.combine(cita.fecha,cita.hora)<=timezone.localtime().replace(tzinfo=None):
                 error='La actividad ya comenzó. Contacta al centro para cualquier cambio.'
             else:
@@ -156,7 +154,6 @@ def asistencia(request):
     from .asignaciones import restringido, tramites_usuario
     if restringido(request.user):
         reservas=reservas.filter(solicitud__tramite__in=tramites_usuario(request.user))
-    ahora=timezone.localtime().replace(tzinfo=None)
     for reserva in reservas:
-        reserva.puede_registrar=datetime.combine(fecha,reserva.solicitud.cita.hora)<=ahora
+        reserva.puede_registrar=reserva.solicitud.cita.estado in ('Pendiente', 'Programada')
     return render(request,'ventanilla/cdc_asistencia.html',{'reservas':reservas,'fecha':fecha})

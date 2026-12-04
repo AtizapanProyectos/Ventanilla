@@ -678,6 +678,8 @@ class ProcuraduriaTests(TestCase):
         self.assertEqual(Cita.objects.filter(solicitud=solicitud).count(), 1)
         self.client.force_login(self.admin)
         atender = reverse('social_atender', args=[cita.pk])
+        cita.fecha = date(2027, 1, 15)
+        cita.save(update_fields=['fecha'])
         datos = {
             'accion': 'finalizar', 'diagnostico': 'Diagnostico social de prueba', 'conclusion': 'Conclusion de prueba',
             'pago_realizado': True, 'importe': '100.00', 'fecha_pago': '2026-11-18', 'recibo': 'REC-1',

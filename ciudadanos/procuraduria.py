@@ -478,8 +478,8 @@ def atender(request, pk):
     ) if servicio == 'socioeconomico' else None
     error = ''
     if request.method == 'POST':
-        if cita.estado not in ('Programada', 'Atendida') or cita.fecha > timezone.localdate():
-            raise PermissionDenied('La atención se registra a partir del día de la cita.')
+        if cita.estado not in ('Programada', 'Atendida'):
+            raise PermissionDenied('La cita debe estar programada para registrar la atención.')
         if form.is_valid() and (familia is None or familia.is_valid()):
             datos = serializable(form.cleaned_data)
             if familia:

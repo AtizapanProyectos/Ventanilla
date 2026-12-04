@@ -207,6 +207,12 @@ class ComunitariosTests(TestCase):
         self.assertContains(self.client.get(reverse('panel_funcionario')),'Atención jurídica')
         self.client.post(reverse('adulto_detalle',args=[registro.solicitud_id]),{'estado':'Programada','notas_personal':'Por valorar'})
         cita.refresh_from_db(); self.assertEqual(cita.estado,'Programada')
+        cita.fecha = date(2026, 12, 30)
+        cita.save(update_fields=['fecha'])
+        self.assertRedirects(self.client.post(reverse('adulto_detalle',args=[registro.solicitud_id]),
+            {'estado':'Atendida'}),reverse('adulto_detalle',args=[registro.solicitud_id]))
+        cita.refresh_from_db()
+        self.assertEqual(cita.estado, 'Atendida')
 
     def test_bloqueos_vacaciones_y_personal_inactivo(self):
         registro=self.iniciar_adulto()
