@@ -1,66 +1,73 @@
-<p class="dif-kicker">Expediente clínico · {{ expediente.pk }}</p>
-<h2>{{ expediente.ciudadano.nombre }} {{ expediente.ciudadano.apellidos }}</h2>
-<details open>
-  <summary>Datos generales</summary>
-  <dl>
-    <dt>CURP</dt><dd>{{ expediente.ciudadano.curp }}</dd>
-    <dt>Correo</dt><dd>{{ expediente.ciudadano.email }}</dd>
-    <dt>Teléfono</dt><dd>{{ expediente.telefono }}</dd>
-    <dt>Edad al abrir la ficha</dt><dd>{{ expediente.edad }}</dd>
-    <dt>Género</dt><dd>{{ expediente.genero }}</dd>
-    <dt>Estado civil</dt><dd>{{ expediente.estado_civil }}</dd>
-    <dt>Ocupación</dt><dd>{{ expediente.ocupacion }}</dd>
-    <dt>Escolaridad</dt><dd>{{ expediente.escolaridad }}</dd>
-    <dt>Origen</dt><dd>{{ expediente.lugar_origen }}</dd>
-    <dt>Residencia</dt><dd>{{ expediente.lugar_residencia }}</dd>
-    <dt>Domicilio</dt><dd>{{ expediente.domicilio }}</dd>
-    {% if expediente.edad < 18 %}
-      <dt>Tutor o tutora</dt><dd>{{ expediente.tutor|default:"No registrado" }}{% if expediente.parentesco %} · {{ expediente.parentesco }}{% endif %}</dd>
+<article class="clinical-workspace">
+  <header class="clinical-patient">
+    <div class="clinical-patient-top"><h2>{{ expediente.ciudadano.nombre }} {{ expediente.ciudadano.apellidos }}</h2><span class="clinical-tag">Expediente clínico · {{ expediente.pk }}</span></div>
+    <dl class="clinical-contact">
+      <div><dt>CURP</dt><dd>{{ expediente.ciudadano.curp }}</dd></div>
+      <div><dt>Correo</dt><dd>{{ expediente.ciudadano.email|default:"No registrado" }}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ expediente.telefono|default:"No registrado" }}</dd></div>
+    </dl>
+  </header>
+  <nav class="clinical-nav" aria-label="Secciones del expediente">
+    <a href="#clinical-general" data-clinical-section>Datos generales</a>
+    <a href="#clinical-background" data-clinical-section>Antecedentes</a>
+    <a href="#clinical-appointments" data-clinical-section>Citas <span>{{ citas|length }}</span></a>
+    <a href="#clinical-documents" data-clinical-section>Documentos <span>{{ documentos|length }}</span></a>
+    <a href="#clinical-log" data-clinical-section>Bitácora</a>
+  </nav>
+  <details class="clinical-section" id="clinical-general" open>
+    <summary>Datos generales</summary>
+    <dl class="clinical-data">
+      <div><dt>Edad al abrir la ficha</dt><dd>{{ expediente.edad }} años</dd></div>
+      <div><dt>Género</dt><dd>{{ expediente.genero|default:"No registrado" }}</dd></div>
+      <div><dt>Estado civil</dt><dd>{{ expediente.estado_civil|default:"No registrado" }}</dd></div>
+      <div><dt>Ocupación</dt><dd>{{ expediente.ocupacion|default:"No registrada" }}</dd></div>
+      <div><dt>Escolaridad</dt><dd>{{ expediente.escolaridad|default:"No registrada" }}</dd></div>
+      <div><dt>Origen</dt><dd>{{ expediente.lugar_origen|default:"No registrado" }}</dd></div>
+      <div><dt>Residencia</dt><dd>{{ expediente.lugar_residencia|default:"No registrada" }}</dd></div>
+      <div class="clinical-wide"><dt>Domicilio</dt><dd>{{ expediente.domicilio|default:"No registrado" }}</dd></div>
+      {% if expediente.edad < 18 %}<div class="clinical-wide"><dt>Tutor o tutora</dt><dd>{{ expediente.tutor|default:"No registrado" }}{% if expediente.parentesco %} · {{ expediente.parentesco }}{% endif %}</dd></div>{% endif %}
+    </dl>
+  </details>
+  <details class="clinical-section" id="clinical-background">
+    <summary>Antecedentes clínicos</summary>
+    <dl class="clinical-data clinical-narrative">
+      <div><dt>Antecedentes heredofamiliares</dt><dd>{{ expediente.antecedentes_familiares|default:"Sin respuesta" }}</dd></div>
+      <div><dt>Antecedentes no patológicos</dt><dd>{{ expediente.antecedentes_no_patologicos|default:"Sin respuesta" }}</dd></div>
+      <div><dt>Antecedentes patológicos</dt><dd>{{ expediente.antecedentes_patologicos|default:"Sin respuesta" }}</dd></div>
+      <div><dt>Antecedentes gineco-obstétricos</dt><dd>{{ expediente.antecedentes_gineco_obstetricos|default:"Sin respuesta" }}</dd></div>
+    </dl>
+  </details>
+  <details class="clinical-section" id="clinical-appointments" open>
+    <summary>Historial de citas <span class="clinical-count">{{ citas|length }}</span></summary>
+    <ul class="clinical-list">
+      {% for cita in citas %}
+        <li><div><time>{{ cita.fecha|date:"d/m/Y" }} · {{ cita.hora|time:"H:i" }}</time><a href="{% url 'panel_cita_medica' cita.pk %}" data-clinical-modal>{{ cita.folio_cita }}</a><small>{{ cita.tramite.nombre }}</small></div><span class="clinical-tag{% if cita.estado == 'Atendida' %} clinical-tag-success{% endif %}">{{ cita.get_estado_display }}</span></li>
+      {% empty %}<li class="clinical-empty">Aún no hay citas registradas en este expediente.</li>{% endfor %}
+    </ul>
+  </details>
+  <details class="clinical-section" id="clinical-documents" open>
+    <summary>Documentos y evidencias <span class="clinical-count">{{ documentos|length }}</span></summary>
+    <ul class="clinical-list clinical-documents">
+      {% for doc in documentos %}
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Zm0 0v5h5M8 13h8M8 17h5"/></svg>
+          <div><span class="clinical-document-name">{{ doc.nombre }}</span><small>{% if doc.consulta_id %}Historia clínica{% else %}Evidencia{% endif %} · {{ doc.fecha_subida|date:"d/m/Y H:i" }}</small></div>
+          {% if puede_descargar %}<a class="dif-secondary" href="{% url 'descargar_documento_clinico' doc.pk %}" aria-label="Descargar {{ doc.nombre }}">Descargar PDF</a>{% endif %}
+        </li>
+      {% empty %}<li class="clinical-empty">Aún no hay documentos en este expediente.</li>{% endfor %}
+    </ul>
+    {% if puede_adjuntar %}
+      <form class="clinical-upload" method="post" enctype="multipart/form-data" action="{% url 'panel_expediente_clinico' expediente.pk %}" data-clinical-form>
+        {% csrf_token %}
+        <div><label for="{{ evidencia.archivo.id_for_label }}">Adjuntar evidencia PDF</label><p>Selecciona un archivo de hasta 5 MB para incorporarlo al expediente.</p>{{ evidencia.archivo }}{{ evidencia.archivo.errors }}</div>
+        <button class="dif-secondary" type="submit">Adjuntar evidencia</button>
+      </form>
     {% endif %}
-  </dl>
-</details>
-<details>
-  <summary>Antecedentes clínicos</summary>
-  <dl>
-    <dt>Antecedentes heredofamiliares</dt><dd>{{ expediente.antecedentes_familiares|default:"Sin respuesta" }}</dd>
-    <dt>Antecedentes no patológicos</dt><dd>{{ expediente.antecedentes_no_patologicos|default:"Sin respuesta" }}</dd>
-    <dt>Antecedentes patológicos</dt><dd>{{ expediente.antecedentes_patologicos|default:"Sin respuesta" }}</dd>
-    <dt>Antecedentes gineco-obstétricos</dt><dd>{{ expediente.antecedentes_gineco_obstetricos|default:"Sin respuesta" }}</dd>
-  </dl>
-</details>
-<details open>
-  <summary>Historial de citas</summary>
-  <ul>
-    {% for cita in citas %}
-      <li>{{ cita.fecha|date:"d/m/Y" }} · {{ cita.hora|time:"H:i" }} · {{ cita.get_estado_display }}
-        <a href="{% url 'panel_cita_medica' cita.pk %}" data-clinical-modal>{{ cita.folio_cita }}</a>
-      </li>
-    {% empty %}<li>Aún no hay citas.</li>{% endfor %}
-  </ul>
-</details>
-<details open>
-  <summary>Documentos y evidencias</summary>
-  <ul>
-    {% for doc in documentos %}
-      <li>
-        {% if puede_descargar %}<a href="{% url 'descargar_documento_clinico' doc.pk %}">{{ doc.nombre }}</a>
-        {% else %}{{ doc.nombre }}{% endif %}
-        · {% if doc.consulta_id %}Historia clínica{% else %}Evidencia{% endif %}
-        · {{ doc.fecha_subida|date:"d/m/Y H:i" }}
-      </li>
-    {% empty %}<li>Aún no hay documentos.</li>{% endfor %}
-  </ul>
-  {% if puede_adjuntar %}
-    <form method="post" enctype="multipart/form-data" action="{% url 'panel_expediente_clinico' expediente.pk %}" data-clinical-form>
-      {% csrf_token %}
-      {{ evidencia.as_p }}
-      <button class="dif-secondary" type="submit">Adjuntar evidencia</button>
-    </form>
-  {% endif %}
-</details>
-<details>
-  <summary>Bitácora de seguimiento</summary>
-  <ol>
-    {% for fecha, evento in bitacora %}<li>{{ fecha|date:"d/m/Y H:i" }} · {{ evento }}</li>{% endfor %}
-  </ol>
-</details>
+  </details>
+  <details class="clinical-section" id="clinical-log">
+    <summary>Bitácora de seguimiento <span class="clinical-count">{{ bitacora|length }}</span></summary>
+    <ol class="clinical-timeline">
+      {% for entrada in bitacora %}<li><time>{{ entrada.0|date:"d/m/Y H:i" }}</time><p>{{ entrada.1 }}</p></li>{% empty %}<li class="clinical-empty">Aún no hay movimientos registrados.</li>{% endfor %}
+    </ol>
+  </details>
+</article>

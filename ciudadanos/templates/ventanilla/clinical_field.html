@@ -1,0 +1,6 @@
+<div class="dif-field{% if campo.errors %} dif-field-error{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %}<span class="clinical-required" aria-hidden="true"> *</span>{% endif %}</label>
+  {{ campo }}
+  {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+  {{ campo.errors }}
+</div>

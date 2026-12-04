@@ -1,67 +1,57 @@
-<p class="dif-kicker">{{ cita.tramite.nombre }} · {{ cita.folio_cita }}</p>
-<h2>{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}</h2>
-<dl>
-  <dt>CURP</dt><dd>{{ cita.ciudadano.curp }}</dd>
-  <dt>Correo electrónico</dt><dd>{{ cita.ciudadano.email }}</dd>
-  <dt>Teléfono</dt><dd>{{ expediente.telefono }}</dd>
-  <dt>Dependencia</dt><dd>{{ cita.tramite.direccion.nombre }}</dd>
-  <dt>Trámite</dt><dd>{{ cita.tramite.nombre }}</dd>
-  <dt>Fecha y hora</dt><dd>{{ cita.fecha|date:"l j F Y" }} · {{ cita.hora|time:"H:i" }}</dd>
-  <dt>Estado</dt><dd>{{ cita.get_estado_display }}</dd>
-  <dt>Observaciones</dt><dd>{{ cita.observaciones|default:"Sin observaciones" }}</dd>
-</dl>
-<a href="{% url 'panel_expediente_clinico' expediente.pk %}" data-clinical-modal>Ver expediente</a>
-{% if documento %}
-  <section class="dif-cierre" data-finalizado="{{ cita.pk }}" aria-labelledby="titulo-cierre">
-    <div class="dif-cierre-icono" aria-hidden="true">✓</div>
-    <h3 id="titulo-cierre">{% if cita.tramite.es_cita_dental %}Historia odontológica generada{% else %}Historia clínica generada{% endif %}</h3>
-    <p>La cita quedó atendida y el PDF está disponible en el expediente.</p>
-    <p class="dif-cierre-folio">{{ cita.folio_cita }}</p>
-    {% if puede_descargar %}
-      <a class="btn-solid" href="{% url 'descargar_documento_clinico' documento.pk %}">Descargar PDF</a>
-    {% endif %}
-  </section>
-{% elif puede_capturar %}
-  <section>
-    <h3>{% if cita.tramite.es_cita_dental %}Historia clínica de odontología{% else %}Captura de la consulta{% endif %}</h3>
-    {% if cita.tramite.es_cita_dental %}
-      <p>Completa la identificación y los antecedentes hasta hipertensión arterial. La exploración, el odontograma y las firmas se completan en el formato impreso.</p>
-    {% else %}
-      <p>Al finalizar se guardará la atención y se generará el PDF para el expediente y el paciente.</p>
-    {% endif %}
-    <form method="post" action="{% url 'panel_cita_medica' cita.pk %}" data-clinical-form data-finalizar-consulta>
-      {% csrf_token %}
-      {{ formulario.non_field_errors }}
-      {% if formulario.errors %}<p class="dif-alert" role="alert">Revisa los campos marcados.</p>{% endif %}
-      <div class="dif-fields">
-        {% for campo in campos_principales %}
-          <div class="dif-field{% if campo.errors %} dif-field-error{% endif %}">
-            {{ campo.label_tag }}{{ campo }}{{ campo.errors }}
-          </div>
+<article class="clinical-workspace">
+  <header class="clinical-patient">
+    <div class="clinical-patient-top"><h2>{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}</h2><span class="clinical-tag{% if cita.estado == 'Atendida' %} clinical-tag-success{% endif %}">{{ cita.get_estado_display }}</span></div>
+    <p class="clinical-reference">{{ cita.tramite.nombre }} · {{ cita.folio_cita }}</p>
+    <dl class="clinical-contact">
+      <div><dt>CURP</dt><dd>{{ cita.ciudadano.curp }}</dd></div>
+      <div><dt>Correo electrónico</dt><dd>{{ cita.ciudadano.email|default:"No registrado" }}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ expediente.telefono|default:"No registrado" }}</dd></div>
+    </dl>
+    <div class="clinical-appointment-bar"><div><span>Fecha y hora</span><strong>{{ cita.fecha|date:"l j F Y" }} · {{ cita.hora|time:"H:i" }}</strong></div><a class="dif-secondary" href="{% url 'panel_expediente_clinico' expediente.pk %}" data-clinical-modal>Ver expediente</a></div>
+  </header>
+  <details class="clinical-section clinical-appointment-details">
+    <summary>Información de la cita</summary>
+    <dl class="clinical-data">
+      <div><dt>Dependencia</dt><dd>{{ cita.tramite.direccion.nombre }}</dd></div>
+      <div><dt>Trámite</dt><dd>{{ cita.tramite.nombre }}</dd></div>
+      <div class="clinical-wide"><dt>Observaciones</dt><dd>{{ cita.observaciones|default:"Sin observaciones" }}</dd></div>
+    </dl>
+  </details>
+  {% if documento %}
+    <section class="dif-cierre" data-finalizado="{{ cita.pk }}" aria-labelledby="titulo-cierre">
+      <svg class="clinical-success-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+      <h3 id="titulo-cierre">{% if cita.tramite.es_cita_dental %}Historia odontológica generada{% else %}Historia clínica generada{% endif %}</h3>
+      <p>La cita quedó atendida y el PDF está disponible en el expediente.</p>
+      <p class="dif-cierre-folio">{{ cita.folio_cita }}</p>
+      {% if puede_descargar %}<a class="btn-solid" href="{% url 'descargar_documento_clinico' documento.pk %}">Descargar PDF</a>{% endif %}
+    </section>
+  {% elif puede_capturar %}
+    <section class="clinical-capture">
+      <h3>{% if cita.tramite.es_cita_dental %}Historia clínica de odontología{% else %}Captura de la consulta{% endif %}</h3>
+      {% if cita.tramite.es_cita_dental %}<p>Completa la identificación y los antecedentes hasta hipertensión arterial. La exploración, el odontograma y las firmas se completan en el formato impreso.</p>{% else %}<p>Al finalizar se guardará la atención y se generará el PDF para el expediente y el paciente.</p>{% endif %}
+      <p class="clinical-input-guide">Los campos con <span aria-hidden="true">*</span> son obligatorios. Enter: siguiente campo. Mayús + Enter: salto de línea.</p>
+      <form method="post" action="{% url 'panel_cita_medica' cita.pk %}" data-clinical-form data-finalizar-consulta>
+        {% csrf_token %}
+        {{ formulario.non_field_errors }}
+        {% if formulario.errors %}<p class="dif-alert" role="alert">Revisa los campos marcados.</p>{% endif %}
+        <fieldset class="clinical-primary"><legend>{% if cita.tramite.es_cita_dental %}Identificación del paciente{% else %}Registro de atención{% endif %}</legend>
+          <div class="dif-fields">{% for campo in campos_principales %}{% if cita.tramite.es_cita_dental or forloop.counter <= 6 %}{% include 'ventanilla/clinical_field.html' %}{% endif %}{% endfor %}</div>
+        </fieldset>
+        {% if not cita.tramite.es_cita_dental %}<fieldset class="clinical-professional"><legend>Profesional que atiende</legend><div class="dif-fields">{% for campo in campos_principales %}{% if forloop.counter > 6 %}{% include 'ventanilla/clinical_field.html' %}{% endif %}{% endfor %}</div></fieldset>{% endif %}
+        {% for titulo, campos in formulario.secciones_adicionales %}
+          <details class="clinical-section{% if titulo == 'Signos vitales' %} clinical-vitals{% endif %}" {% if forloop.first or titulo == 'Signos vitales' or formulario.errors %}open{% endif %}>
+            <summary>{{ titulo }}</summary>
+            {% if titulo == 'Signos vitales' %}<p class="clinical-section-note">El IMC se calcula al guardar el peso y la talla.</p>{% endif %}
+            <div class="dif-fields">{% for campo in campos %}{% include 'ventanilla/clinical_field.html' %}{% endfor %}</div>
+          </details>
         {% endfor %}
-      </div>
-      {% for titulo, campos in formulario.secciones_adicionales %}
-        <details {% if forloop.first or titulo == 'Signos vitales' or formulario.errors %}open{% endif %}>
-          <summary>{{ titulo }}</summary>
-          {% if titulo == 'Signos vitales' %}<p>El IMC se calcula al guardar el peso y la talla.</p>{% endif %}
-          <div class="dif-fields">
-            {% for campo in campos %}
-              <div class="dif-field{% if campo.errors %} dif-field-error{% endif %}">
-                {{ campo.label_tag }}{{ campo }}{{ campo.errors }}
-              </div>
-            {% endfor %}
-          </div>
-        </details>
-      {% endfor %}
-      <div class="dif-actions"><button class="btn-solid" type="submit">Finalizar y generar PDF</button></div>
-      <section class="dif-confirmacion" data-confirmacion hidden aria-labelledby="titulo-confirmacion">
-        <h3 id="titulo-confirmacion" tabindex="-1">¿Finalizar la consulta?</h3>
-        <p>La cita se marcará como atendida y se guardará el PDF institucional en el expediente del paciente.</p>
-        <div class="dif-actions">
-          <button class="dif-secondary" type="button" data-seguir-editando>Seguir editando</button>
-          <button class="btn-solid" type="button" data-confirmar-cierre>Confirmar y generar PDF</button>
-        </div>
-      </section>
-    </form>
-  </section>
-{% endif %}
+        <div class="clinical-save"><p>Revisa la información antes de finalizar.<small>Se guardará en el expediente del paciente.</small></p><button class="btn-solid" type="submit">Finalizar y generar PDF</button></div>
+        <section class="dif-confirmacion" data-confirmacion hidden aria-labelledby="titulo-confirmacion">
+          <h3 id="titulo-confirmacion" tabindex="-1">¿Finalizar la consulta?</h3>
+          <p>La cita se marcará como atendida y se guardará el PDF institucional en el expediente del paciente.</p>
+          <div class="dif-actions"><button class="dif-secondary" type="button" data-seguir-editando>Seguir editando</button><button class="btn-solid" type="button" data-confirmar-cierre>Confirmar y generar PDF</button></div>
+        </section>
+      </form>
+    </section>
+  {% endif %}
+</article>

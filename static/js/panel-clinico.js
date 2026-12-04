@@ -9,13 +9,20 @@ if (dialogoClinico && typeof dialogoClinico.showModal === 'function') {
         const operacion = new AbortController();
         solicitud = operacion;
         if (boton) boton.disabled = true;
-        else cuerpo.textContent = 'Cargando información clínica…';
+        else {
+            const carga = document.createElement('p');
+            carga.className = 'clinical-loading';
+            carga.setAttribute('role', 'status');
+            carga.textContent = 'Cargando información clínica…';
+            cuerpo.replaceChildren(carga);
+        }
         cuerpo.querySelector('[data-modal-error]')?.remove();
         cuerpo.setAttribute('aria-busy', 'true');
         try {
             const respuesta = await fetch(url, { ...opciones, signal: operacion.signal });
             if (!respuesta.ok || respuesta.redirected) throw new Error('Solicitud rechazada');
             cuerpo.innerHTML = await respuesta.text();
+            cuerpo.scrollTop = 0;
             const finalizada = cuerpo.querySelector('[data-finalizado]');
             if (opciones.method === 'POST' && finalizada) {
                 const id = finalizada.dataset.finalizado;
@@ -72,6 +79,17 @@ if (dialogoClinico && typeof dialogoClinico.showModal === 'function') {
     });
 
     cuerpo.addEventListener('click', evento => {
+        const seccion = evento.target.closest('[data-clinical-section]');
+        if (seccion) {
+            const destino = cuerpo.querySelector(seccion.getAttribute('href'));
+            if (destino) {
+                evento.preventDefault();
+                destino.open = true;
+                destino.querySelector('summary').focus();
+                destino.scrollIntoView({ block: 'start' });
+            }
+            return;
+        }
         const boton = evento.target.closest('[data-seguir-editando], [data-confirmar-cierre]');
         if (!boton) return;
         const formulario = boton.form;

@@ -3,6 +3,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/citas.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel-clinico.css' %}">
 <script defer src="{% static 'js/panel-clinico.js' %}"></script>
 <style>
     .panel-wrap { width:100%; min-width:0; max-width: 1180px; box-sizing:border-box; margin: 0 auto; padding: 36px clamp(1rem,4vw,3rem) 70px; }
@@ -286,8 +287,12 @@
 </div>
 <dialog class="dif-dialog" id="clinical-dialog" aria-labelledby="clinical-dialog-title">
     <div class="dif-dialog-head">
-        <strong id="clinical-dialog-title">Atención médica DIF</strong>
-        <button type="button" class="dif-secondary" data-close-dialog>Cerrar</button>
+        <div class="clinical-brand">
+            <img src="{% static 'assets/Ati.png' %}" alt="Ayuntamiento de Atizapán de Zaragoza" width="32" height="44">
+            <strong id="clinical-dialog-title">Atención médica DIF</strong>
+            <img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF" width="92" height="48">
+        </div>
+        <button type="button" class="dif-secondary" data-close-dialog>Cerrar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
     <div class="dif-dialog-body" data-dialog-body></div>
 </dialog>
