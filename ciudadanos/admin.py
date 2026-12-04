@@ -212,6 +212,35 @@ class ArchivoRequisitoAdmin(admin.ModelAdmin):
 
 
 class CitaAdminForm(forms.ModelForm):
+    def _validar_reprogramacion(self, fecha, hora):
+        cita = self.instance
+        activas = Cita.objects.exclude(pk=cita.pk).exclude(estado__in=('Cancelada', 'Reprogramada'))
+        if cita.turno_social_id:
+            from .agenda_comunitaria import bloqueado
+            sede = SedeSocial.objects.select_for_update().get(pk=cita.turno_social.sede_id)
+            if bloqueado(fecha, sede, cita.funcionario):
+                self.add_error('fecha', 'La sede o el profesional no tienen atención disponible ese día.')
+                return
+            citas_sede = activas.filter(turno_social__sede=sede, fecha=fecha)
+            if sede.limite_diario and citas_sede.count() >= sede.limite_diario:
+                self.add_error('fecha', 'La sede ya alcanzó su límite de citas para ese día.')
+                return
+            ocupadas = citas_sede.filter(hora=hora)
+            if cita.tramite.servicio_estancia:
+                ocupadas = ocupadas.exclude(tramite__servicio_estancia='')
+            else:
+                ocupadas = ocupadas.filter(tramite_id=cita.tramite_id)
+            cupo = HorarioSocial.objects.filter(
+                tramite_id=cita.tramite_id, sede=sede, dia=fecha.weekday(), inicio__lte=hora, fin__gt=hora,
+            ).order_by('-cupo').values_list('cupo', flat=True).first() or 1
+            llena = ocupadas.count() >= cupo
+        else:
+            # Serialize administrative changes with reservations from the citizen agenda.
+            Tramite.objects.select_for_update().get(pk=cita.tramite_id)
+            llena = activas.filter(tramite_id=cita.tramite_id, fecha=fecha, hora=hora).exists()
+        if llena:
+            self.add_error('hora', 'Ese horario ya está ocupado. Elige otra hora.')
+
     def clean(self):
         datos = super().clean()
         tramite = datos.get('tramite')
@@ -222,6 +251,10 @@ class CitaAdminForm(forms.ModelForm):
         if self.instance.solicitud_id and self.instance.estado in ('Cancelada', 'Reprogramada'):
             if datos.get('estado') == 'Programada':
                 self.add_error('estado', 'La cita debe reservarse de nuevo desde la agenda.')
+        fecha, hora = datos.get('fecha'), datos.get('hora')
+        if self.instance.pk and self.instance.solicitud_id and fecha and hora:
+            if (fecha, hora) != (self.instance.fecha, self.instance.hora):
+                self._validar_reprogramacion(fecha, hora)
         return datos
 
 
@@ -248,11 +281,21 @@ class CitaAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         campos = (*self.readonly_fields, 'solicitud')
         if obj and obj.solicitud_id:
-            return (*campos, 'ciudadano', 'tramite', 'fecha', 'hora', 'expediente')
+            campos = (*campos, 'ciudadano', 'tramite', 'turno_social', 'expediente')
+            if obj.estado not in ('Pendiente', 'Programada') or obj.tramite.es_centro_comunitario:
+                return (*campos, 'fecha', 'hora')
         return campos
 
+    def save_model(self, request, obj, form, change):
+        if change and obj.solicitud_id and obj.turno_social_id and {'fecha', 'hora'} & set(form.changed_data):
+            # Keep the original shared slot intact and link this appointment to its new slot.
+            obj.turno_social, _ = TurnoSocial.objects.get_or_create(
+                tramite_id=obj.tramite_id, sede_id=obj.turno_social.sede_id, fecha=obj.fecha, hora=obj.hora,
+            )
+        super().save_model(request, obj, form, change)
+
     def get_inlines(self, request, obj=None):
-        return [ConsultaClinicaInline] if obj and obj.solicitud_id and not obj.tramite.es_cita_dental else []
+        return [ConsultaClinicaInline] if obj and obj.solicitud_id and obj.tramite.es_cita_medica and not obj.tramite.es_cita_dental else []
 
     @admin.display(description='Expediente clínico')
     def expediente(self, cita):

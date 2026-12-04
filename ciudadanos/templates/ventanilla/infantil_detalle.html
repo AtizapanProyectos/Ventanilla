@@ -10,6 +10,21 @@
   </section>
   {% if registro.contactos.exists %}<section class="dif-card"><h2>Directorio de personas autorizadas</h2>{% for contacto in registro.contactos.all %}<article class="social-documento"><h3>{{ contacto.nombre }}</h3><p>{{ contacto.parentesco }} · {{ contacto.telefono }}<br>{{ contacto.domicilio }}</p><p>{% if contacto.puede_recoger %}Autorizado para ingresar y recoger al menor.{% endif %} {% if contacto.emergencia %}Contacto de emergencia.{% endif %}</p>{% if contacto.foto %}<a target="_blank" rel="noopener" href="{% url 'infantil_archivo' 'foto' contacto.pk %}">Ver fotografía</a>{% endif %}</article>{% endfor %}</section>{% endif %}
   {% if formatos or documentos %}<section class="dif-card"><h2>Formatos del expediente</h2>{% for formato in formatos %}<p><a href="{% url 'infantil_archivo' 'formato' formato.pk %}">{{ formato.get_tipo_display }} · descargar formato institucional</a></p>{% endfor %}{% for documento in documentos %}<p><a target="_blank" rel="noopener" href="{% url 'infantil_archivo' 'documento' documento.pk %}">{{ documento.nombre }}</a> · {% if documento.es_generado %}Generado para imprimir y firmar{% else %}Copia firmada integrada al expediente{% endif %}</p>{% endfor %}</section>{% endif %}
-  {% if es_personal and registro.estado != 'Inscrito' %}<section class="dif-card"><h2>Atención y registro de inscripción</h2>{% if error %}<p class="dif-alert" role="alert">{{ error }}</p>{% endif %}<p>Al finalizar se generarán los siete formatos con los datos y fotografías del expediente. Puedes integrar copias firmadas si ya cuentas con ellas.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}<div class="dif-actions"><button class="dif-secondary" name="accion" value="guardar">Guardar captura</button><button class="dif-secondary" name="accion" value="corregir">Solicitar corrección</button>{% if solicitud.tramite.servicio_estancia == 'inscripcion' %}<button class="btn-solid" name="accion" value="inscribir">Finalizar y generar formatos</button>{% else %}<button class="btn-solid" name="accion" value="atender">Marcar cita atendida</button>{% endif %}</div></form></section>{% endif %}
+  {% if es_personal and registro.estado != 'Inscrito' %}
+    <section class="dif-card">
+      <h2>{% if solicitud.tramite.servicio_estancia == 'inscripcion' %}Atención y registro de inscripción{% else %}Atención de la cita{% endif %}</h2>
+      {% if error %}<p class="dif-alert" role="alert">{{ error }}</p>{% endif %}
+      {% if solicitud.cita.estado == 'Atendida' %}<p class="dif-cierre" role="status"><strong>Atención registrada</strong><br>Esta cita ya está marcada como atendida. Puedes actualizar las observaciones si lo necesitas.</p>{% endif %}
+      {% if solicitud.tramite.servicio_estancia == 'inscripcion' %}<p>Al finalizar se generarán los siete formatos con los datos y fotografías del expediente. Puedes integrar copias firmadas si ya cuentas con ellas.</p>{% else %}<p>Marca la cita como atendida cuando termines. Las observaciones son opcionales.</p>{% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}
+        <div class="dif-actions">
+          <button class="dif-secondary" name="accion" value="guardar">Guardar captura</button>
+          {% if solicitud.cita.estado != 'Atendida' %}<button class="dif-secondary" name="accion" value="corregir">Solicitar corrección</button>{% endif %}
+          {% if solicitud.tramite.servicio_estancia == 'inscripcion' %}<button class="btn-solid" name="accion" value="inscribir">Finalizar y generar formatos</button>{% elif solicitud.cita.estado != 'Atendida' %}<button class="btn-solid" name="accion" value="atender">Marcar cita atendida</button>{% endif %}
+        </div>
+      </form>
+    </section>
+  {% endif %}
   {% if es_personal and registro.estado == 'Inscrito' %}<section class="dif-card"><h2>Integrar copias firmadas</h2><p>Después de imprimir y firmar los formatos, conserva aquí las copias del expediente.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include 'ventanilla/comunitario_campos.html' with form=formulario %}<p><button class="btn-solid" name="accion" value="archivar">Guardar copias firmadas</button></p></form></section>{% endif %}
 </main>{% endblock %}

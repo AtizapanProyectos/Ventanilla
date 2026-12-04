@@ -299,6 +299,7 @@ class CitasMedicasTests(TestCase):
         self.assertContains(self.client.get(cita_url), 'Cédula profesional')
         respuesta = self.client.post(cita_url, {
             'estado': 'Atendida',
+            'fecha': Cita.objects.get().fecha.isoformat(), 'hora': Cita.objects.get().hora.isoformat(),
             'consulta_clinica-TOTAL_FORMS': '1', 'consulta_clinica-INITIAL_FORMS': '0',
             'consulta_clinica-0-medico': 'Personal de prueba',
             'consulta_clinica-0-cedula_profesional': '1234567',

@@ -80,6 +80,23 @@ class ComunitariosTests(TestCase):
         self.assertEqual(self.usuario.personas_sociales.count(),1)
         self.assertEqual(RegistroInfantil.objects.filter(solicitud__ciudadano=self.usuario).count(),1)
 
+    def test_cita_se_atiende_sin_bloqueo_de_fecha_ni_observaciones(self):
+        registro = self.iniciar_menor()
+        self.reservar_menor(registro)
+        cita = registro.solicitud.cita
+        cita.fecha = date(2026, 12, 30)
+        cita.save(update_fields=['fecha'])
+        self.client.force_login(self.personal)
+        detalle = reverse('infantil_detalle', args=[registro.solicitud_id])
+        self.assertNotContains(self.client.get(detalle), 'name="grupo"')
+        self.assertRedirects(self.client.post(detalle, {'accion': 'atender'}), detalle)
+        cita.refresh_from_db()
+        self.assertEqual(cita.estado, 'Atendida')
+        self.assertEqual(cita.funcionario, self.personal)
+        self.assertRedirects(self.client.post(detalle, {'accion': 'atender'}), detalle)
+        self.assertContains(self.client.get(detalle), 'Atención registrada')
+        self.assertNotContains(self.client.get(detalle), 'value="atender"')
+
     def test_inscripcion_originales_contactos_fotografia_y_cascada(self):
         datos=self.datos_menor()
         datos.update(revisar_salud=True,no_enfermo=True,alta_medica=True,informar_contagios=True,

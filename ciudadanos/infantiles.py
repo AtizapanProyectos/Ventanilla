@@ -120,6 +120,9 @@ def detalle(request, pk):
             'titular_sala':forms.CharField(label='Nombre de la titular de sala o grupo', max_length=200, required=False, initial=registro.titular_sala),
             'observaciones':forms.CharField(label='Observaciones', required=False, initial=registro.observaciones, widget=forms.Textarea(attrs={'rows':3})),
         })
+        if registro.solicitud.tramite.servicio_estancia == 'cita':
+            formulario.fields.pop('grupo')
+            formulario.fields.pop('titular_sala')
     if es_personal and registro.solicitud.tramite.servicio_estancia == 'inscripcion':
         for tipo, etiqueta in FormatoEstancia._meta.get_field('tipo').choices:
             formulario.fields[tipo] = forms.FileField(label=f'{etiqueta} · copia firmada en PDF', required=False, validators=[validar_formato_pdf])
@@ -147,7 +150,8 @@ def detalle(request, pk):
                 return redirect('infantil_detalle', pk)
             if formulario.is_valid():
                 datos = formulario.cleaned_data
-                registro.grupo, registro.titular_sala = datos['grupo'], datos['titular_sala']
+                registro.grupo = datos.get('grupo', registro.grupo)
+                registro.titular_sala = datos.get('titular_sala', registro.titular_sala)
                 registro.observaciones, registro.funcionario = datos['observaciones'], request.user
                 for tipo, _ in FormatoEstancia._meta.get_field('tipo').choices:
                     if datos.get(tipo):
@@ -156,8 +160,10 @@ def detalle(request, pk):
                             defaults={'contenido':archivo.read(),'nombre':archivo.name,'es_generado':False})
                 accion = request.POST.get('accion')
                 if accion in ('inscribir','atender'):
-                    if not cita or cita.fecha > timezone.localdate() or cita.estado != 'Programada':
-                        error = 'La atención se finaliza a partir del día de una cita programada.'
+                    if not cita:
+                        error = 'Agenda una cita antes de registrar la atención.'
+                    elif cita.estado not in ('Programada', 'Atendida'):
+                        error = 'La cita está cancelada o pendiente de confirmación. Actívala antes de registrar la atención.'
                     elif accion == 'inscribir':
                         if registro.solicitud.tramite.servicio_estancia != 'inscripcion':
                             raise PermissionDenied
@@ -184,7 +190,7 @@ def detalle(request, pk):
                                         defaults={'nombre':nombre,'contenido':contenido,'es_generado':es_generado})
                                 registro.expediente_pdf, registro.expediente_word = pdf,word
                                 registro.estado='Inscrito'
-                    if not error:
+                    if not error and cita.estado != 'Atendida':
                         cita.estado, cita.funcionario = 'Atendida', request.user
                         cita.save(update_fields=['estado','funcionario'])
                 elif accion == 'corregir':
