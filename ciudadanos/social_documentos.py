@@ -17,7 +17,7 @@ from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_SECTION_START
 
-from .social_forms import ALIMENTOS, GASTOS, INGRESOS, ETIQUETAS_INGRESOS
+from .social_forms import ALIMENTOS, GASTOS, INGRESOS, ETIQUETAS_INGRESOS, REFERENCIAS_ESTUDIO
 
 
 PLANTILLA = 'Estudio Socioeconomico Procuraduria.docx'
@@ -158,7 +158,7 @@ def construir_word(entrevista):
         ('Persona atendida', identidad['nombre']), ('CURP', identidad.get('curp', '')),
         ('RFC personal', identidad.get('rfc_personal', '')), ('Correo', identidad.get('correo', '')),
         ('Responsable', f'{entrevista.cita.ciudadano.nombre} {entrevista.cita.ciudadano.apellidos}'),
-        ('Institución o juzgado y referencia', identidad.get('referencia', '')),
+        (REFERENCIAS_ESTUDIO.get(identidad.get('modalidad'), REFERENCIAS_ESTUDIO['general'])[0], identidad.get('referencia', '')),
         ('Sede', entrevista.cita.turno_social.sede.nombre),
         ('Personal que atendió', f'{entrevista.funcionario.nombre} {entrevista.funcionario.apellidos}'),
         ('Cédula profesional', entrevista.funcionario.cedula_profesional),

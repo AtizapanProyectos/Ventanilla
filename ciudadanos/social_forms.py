@@ -13,6 +13,11 @@ CONTACTO = (
     'estado_domicilio', 'cp', 'rfc_personal',
 )
 IDENTIFICACION = ('nombre', 'curp', 'fecha_nacimiento', 'parentesco', *CONTACTO)
+REFERENCIAS_ESTUDIO = {
+    'general': ('Institución que solicita el estudio', 'Nombre de la institución y referencia, si existe'),
+    'beca': ('Nombre de la escuela o institución educativa', 'Escribe el nombre de la escuela o institución educativa'),
+    'judicial': ('Juzgado o autoridad y número de expediente', 'Nombre del juzgado o autoridad y referencia del expediente'),
+}
 
 
 def fecha_nacimiento(valor):
@@ -67,7 +72,15 @@ class IdentificacionForm(forms.Form):
             self.fields.pop('modalidad')
             self.fields.pop('referencia')
         else:
-            self.fields['referencia'].required = True
+            campo = self.fields['referencia']
+            modalidad = self.data.get(self.add_prefix('modalidad')) if self.is_bound else self.initial.get('modalidad', 'general')
+            campo.label, placeholder = REFERENCIAS_ESTUDIO.get(modalidad, REFERENCIAS_ESTUDIO['general'])
+            campo.required = True
+            campo.widget.attrs['placeholder'] = placeholder
+            campo.error_messages['required'] = f'Completa el campo: {campo.label.lower()}.'
+            for clave, (etiqueta, ejemplo) in REFERENCIAS_ESTUDIO.items():
+                campo.widget.attrs[f'data-label-{clave}'] = etiqueta
+                campo.widget.attrs[f'data-placeholder-{clave}'] = ejemplo
 
     def clean_fecha_nacimiento(self):
         valor = self.cleaned_data['fecha_nacimiento']
@@ -80,8 +93,6 @@ class IdentificacionForm(forms.Form):
 
     def clean(self):
         datos = super().clean()
-        if datos.get('modalidad') and not datos.get('referencia'):
-            self.add_error('referencia', 'Indica la institución o juzgado y la referencia de la solicitud.')
         return datos
 
 

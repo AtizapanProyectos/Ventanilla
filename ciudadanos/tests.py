@@ -585,6 +585,17 @@ class ProveedoresTests(TestCase):
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
 class ProcuraduriaTests(TestCase):
+    def test_referencia_beca_pide_escuela_y_conserva_el_dato(self):
+        from .social_forms import IdentificacionForm
+        formulario = IdentificacionForm({'modalidad': 'beca', 'referencia': 'Escuela de prueba'})
+        self.assertEqual(formulario.fields['referencia'].label, 'Nombre de la escuela o institución educativa')
+        self.assertNotIn('referencia', formulario.errors)
+        self.assertEqual(formulario.cleaned_data['referencia'], 'Escuela de prueba')
+        vacio = IdentificacionForm({'modalidad': 'beca', 'referencia': ''})
+        self.assertIn('escuela', vacio.errors['referencia'][0])
+        judicial = IdentificacionForm({'modalidad': 'judicial'})
+        self.assertIn('Juzgado', judicial.fields['referencia'].label)
+
     def test_admin_elimina_ciudadano_con_documentos_y_vinculos_en_cascada(self):
         from django.contrib import admin
         from django.test import RequestFactory
