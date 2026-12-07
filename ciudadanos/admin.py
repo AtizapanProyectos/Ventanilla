@@ -74,12 +74,20 @@ class TurnoMedicoInline(admin.TabularInline):
     extra = 0
 
 
+class HorarioProveedorInline(admin.TabularInline):
+    model = HorarioProveedor
+    extra = 0
+
+
 @admin.register(Tramite)
 class TramiteAdmin(admin.ModelAdmin):
     list_display = ('nombre', 'direccion', 'tiempo', 'costo', 'modalidad', 'es_cita_medica', 'es_cita_dental', 'es_servicio_social')
     list_filter = ('direccion', 'modalidad', 'es_cita_medica', 'es_cita_dental', 'es_servicio_social', 'es_alta_proveedor')
     search_fields = ('nombre',)
     inlines = [RequisitoInline, TurnoMedicoInline]
+
+    def get_inlines(self, request, obj=None):
+        return [*self.inlines, HorarioProveedorInline] if obj and obj.es_alta_proveedor else self.inlines
 
 
 @admin.register(SedeSocial)

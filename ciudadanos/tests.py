@@ -427,6 +427,19 @@ class CitasMedicasTests(TestCase):
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
 class ProveedoresTests(TestCase):
+    def test_horarios_proveedor_dos_jornadas_solo_entre_semana(self):
+        from .proveedores import _horarios
+        turnos = set(_horarios(self.tramite))
+        for dia in range(5):
+            self.assertIn((dia, time(9)), turnos)
+            self.assertIn((dia, time(13, 30)), turnos)
+            self.assertIn((dia, time(15)), turnos)
+            self.assertIn((dia, time(16, 30)), turnos)
+            self.assertNotIn((dia, time(14)), turnos)
+            self.assertNotIn((dia, time(14, 30)), turnos)
+            self.assertNotIn((dia, time(17)), turnos)
+        self.assertFalse(any(dia > 4 for dia, _ in turnos))
+
     def setUp(self):
         from .models import ArchivoRequisito, Requisito
         self.Archivo = ArchivoRequisito

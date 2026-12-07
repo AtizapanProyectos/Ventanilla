@@ -1,4 +1,5 @@
 from io import BytesIO
+from datetime import datetime, timedelta
 import re
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from PIL import Image, UnidentifiedImageError
 
-from . import citas_medicas, servicio_social
+from . import citas_medicas
 from .models import ArchivoRequisito, Cita, Ciudadano, Solicitud, Tramite, validar_pdf_clinico
 
 
@@ -282,6 +283,18 @@ def descargar(request, pk):
     raise Http404
 
 
+def _horarios(tramite):
+    for horario in tramite.horarios_proveedor.all():
+        if not horario.duracion:
+            continue
+        inicio = datetime.combine(timezone.localdate(), horario.inicio)
+        fin = datetime.combine(timezone.localdate(), horario.fin)
+        intervalo = timedelta(minutes=horario.duracion)
+        while inicio + intervalo <= fin:
+            yield horario.dia, inicio.time()
+            inicio += intervalo
+
+
 @never_cache
 def agendar(request, solicitud):
     if hasattr(solicitud, 'cita'):
@@ -302,7 +315,7 @@ def agendar(request, solicitud):
                 if (
                     solicitud.estado == 'Aprobado' and validada(solicitud)
                     and citas_medicas.en_ventana(fecha, hora, timezone.localtime())
-                    and (fecha.weekday(), hora) in set(servicio_social._horarios(tramite))
+                    and (fecha.weekday(), hora) in set(_horarios(tramite))
                     and not Cita.objects.filter(tramite=tramite, fecha=fecha, hora=hora)
                     .exclude(estado__in=('Cancelada', 'Reprogramada')).exists()
                 ):
@@ -315,6 +328,6 @@ def agendar(request, solicitud):
     return render(request, 'ventanilla/cita_medica_agenda.html', {
         'solicitud': solicitud, 'error': error, 'titulo_agenda': 'Cita de alta de proveedor',
         'dias': citas_medicas.calendario(
-            solicitud.tramite, timezone.localtime(), list(servicio_social._horarios(solicitud.tramite)),
+            solicitud.tramite, timezone.localtime(), list(_horarios(solicitud.tramite)),
         ),
     })

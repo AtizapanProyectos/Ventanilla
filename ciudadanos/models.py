@@ -331,6 +331,28 @@ class HorarioDireccion(models.Model):
         return f"{self.direccion.nombre} - {self.get_dia_semana_display()} ({self.hora_inicio} a {self.hora_fin})"
 
 
+class HorarioProveedor(models.Model):
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='horarios_proveedor')
+    dia = models.PositiveSmallIntegerField(choices=HorarioDireccion.DIAS_SEMANA[:5])
+    inicio = models.TimeField()
+    fin = models.TimeField()
+    duracion = models.PositiveSmallIntegerField('duración en minutos', default=30)
+
+    class Meta:
+        ordering = ('dia', 'inicio')
+        verbose_name = 'horario de proveedores'
+        verbose_name_plural = 'horarios de proveedores'
+        constraints = [models.UniqueConstraint(fields=('tramite', 'dia', 'inicio'), name='horario_proveedor_unico')]
+
+    def clean(self):
+        if self.tramite_id and not self.tramite.es_alta_proveedor:
+            raise ValidationError('Selecciona un trámite de alta de proveedores.')
+        if self.dia is not None and self.dia > 4:
+            raise ValidationError('La atención es de lunes a viernes.')
+        if self.inicio and self.fin and (self.fin <= self.inicio or not self.duracion):
+            raise ValidationError('Revisa las horas de inicio y fin y la duración.')
+
+
 class TurnoMedico(models.Model):
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='turnos_medicos')
     dia_semana = models.PositiveSmallIntegerField('día', choices=[(0, 'Lunes'), (1, 'Martes')])
