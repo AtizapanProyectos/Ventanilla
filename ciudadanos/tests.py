@@ -432,9 +432,11 @@ class ProveedoresTests(TestCase):
         turnos = set(_horarios(self.tramite))
         for dia in range(5):
             self.assertIn((dia, time(9)), turnos)
-            self.assertIn((dia, time(13, 30)), turnos)
+            self.assertIn((dia, time(13)), turnos)
             self.assertIn((dia, time(15)), turnos)
-            self.assertIn((dia, time(16, 30)), turnos)
+            self.assertIn((dia, time(16)), turnos)
+            self.assertNotIn((dia, time(9, 30)), turnos)
+            self.assertNotIn((dia, time(16, 30)), turnos)
             self.assertNotIn((dia, time(14)), turnos)
             self.assertNotIn((dia, time(14, 30)), turnos)
             self.assertNotIn((dia, time(17)), turnos)
@@ -538,8 +540,9 @@ class ProveedoresTests(TestCase):
         with patch('ciudadanos.proveedores.timezone.localtime', return_value=ahora):
             self.assertContains(self.client.get(agenda), 'Recuerda llevar dos fotografías')
             ticket = reverse('ticket_proveedor', args=[solicitud.pk])
+            self.assertContains(self.client.post(agenda, {'turno': '2026-11-23|12:30:00'}), 'Ese turno ya no está disponible')
             for _ in range(2):
-                self.assertRedirects(self.client.post(agenda, {'turno': '2026-11-23|12:30:00'}), ticket)
+                self.assertRedirects(self.client.post(agenda, {'turno': '2026-11-23|12:00:00'}), ticket)
             self.assertContains(self.client.get(ticket), self.perfil['rfc'])
             self.assertContains(self.client.get(ticket), 'Recuerda llevar dos fotografías')
             self.assertEqual(Cita.objects.filter(solicitud=solicitud).count(), 1)

@@ -336,7 +336,7 @@ class HorarioProveedor(models.Model):
     dia = models.PositiveSmallIntegerField(choices=HorarioDireccion.DIAS_SEMANA[:5])
     inicio = models.TimeField()
     fin = models.TimeField()
-    duracion = models.PositiveSmallIntegerField('duración en minutos', default=30)
+    duracion = models.PositiveSmallIntegerField('duración en minutos', default=60)
 
     class Meta:
         ordering = ('dia', 'inicio')
