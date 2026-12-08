@@ -61,6 +61,7 @@ if (dialogoClinico && typeof dialogoClinico.showModal === 'function') {
         const enlace = evento.target.closest('[data-clinical-modal]');
         if (!enlace || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
         evento.preventDefault();
+        document.getElementById('clinical-dialog-title').textContent = enlace.dataset.dialogTitle || 'Atención médica DIF';
         if (!dialogoClinico.open) dialogoClinico.showModal();
         cargar(enlace.href);
     });

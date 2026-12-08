@@ -166,6 +166,10 @@
 }
 
 .dif-field input[type="checkbox"] { width: auto; }
+.social-wait h1{font-family:'Sora',sans-serif;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.25;margin:12px 0 18px;color:var(--p900)}
+.social-wait .social-datos{grid-template-columns:minmax(70px,.7fr) minmax(0,2fr)}
+.social-wait .social-datos dd{min-width:0;overflow-wrap:anywhere}
+.social-wait .dif-card>p{margin-bottom:14px}
 
 .social-datos { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); gap: 8px 14px; margin: 18px 0; overflow-wrap: anywhere; }
 .social-datos dt { font-weight: 700; }

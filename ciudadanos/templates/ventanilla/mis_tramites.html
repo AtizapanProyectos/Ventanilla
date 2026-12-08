@@ -205,6 +205,8 @@
                                 <a href="{% url 'agendar_cita' sol.id %}" class="btn-action" style="background: #4caf50; color: white;">{% if sol.tramite.es_cita_dental %}Agendar cita dental{% else %}Agendar cita médica{% endif %}</a>
                             {% elif sol.tramite.es_servicio_social and not sol.requisitos_validados %}
                                 <a href="{% url 'corregir_solicitud' sol.id %}" class="btn-action">Revisar requisitos de Servicio Social</a>
+                            {% elif sol.tramite.es_servicio_social %}
+                                <p>El personal de Servicio Social asignará tu fecha y hora de atención.</p><a class="btn-action" href="{% url 'agendar_cita' sol.pk %}">Consultar asignación</a>
                             {% elif sol.tramite.es_alta_proveedor and not sol.requisitos_validados %}
                                 <a href="{% url 'corregir_solicitud' sol.id %}" class="btn-action">Revisar requisitos del proveedor</a>
                             {% else %}

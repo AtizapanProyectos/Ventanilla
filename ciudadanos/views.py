@@ -546,6 +546,9 @@ def panel_funcionario(request):
     from .agenda_medica import autorizado
     contexto['tramites_medicos'] = [t for t in Tramite.objects.filter(es_cita_medica=True, es_cita_dental=False)
                                     if autorizado(request.user, t)]
+    from .agenda_servicio_social import autorizado as autorizado_social
+    contexto['tramites_servicio_social'] = [t for t in Tramite.objects.filter(es_servicio_social=True)
+                                           if autorizado_social(request.user, t)]
     return render(request, 'ventanilla/panel_funcionario.html', contexto)
 
 @user_passes_test(puede_abrir_panel, login_url='login_funcionario')

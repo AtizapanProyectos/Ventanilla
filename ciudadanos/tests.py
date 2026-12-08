@@ -157,8 +157,13 @@ class ServicioSocialTests(TestCase):
         ahora = datetime(2026, 11, 9, 9, tzinfo=ZoneInfo('America/Mexico_City'))
         with patch('ciudadanos.servicio_social.timezone.localtime', return_value=ahora):
             self.assertContains(self.client.get(agenda), 'Folder azul cielo tamaño carta')
-            self.assertContains(self.client.post(agenda, {'turno': '2026-11-09|11:00:00'}), 'ya no está disponible')
+            self.assertContains(self.client.post(agenda, {'turno': '2026-11-09|11:00:00'}), 'Pendiente de asignación')
+            self.assertFalse(Cita.objects.filter(solicitud=solicitud).exists())
             ticket = reverse('ticket_servicio_social', args=[solicitud.pk])
+            self.client.force_login(revisor)
+            self.assertContains(self.client.post(reverse('asignar_cita_servicio_social',args=[solicitud.pk]),
+                {'fecha':'2026-11-09','hora':'12:30'}),'Cita asignada')
+            self.client.force_login(aspirante)
             for _ in range(2):
                 self.assertRedirects(self.client.post(agenda, {'turno': '2026-11-09|12:30:00'}), ticket)
             self.assertContains(self.client.get(ticket), 'Certificado médico expedido por el DIF')

@@ -142,6 +142,7 @@
 
     {% if perms.ciudadanos.atender_comunitario %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'cdc_asistencia' %}">Ver lista de asistencia · Centros de Desarrollo Comunitario</a></p>{% endif %}
     {% for tramite_medico in tramites_medicos %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'bloqueos_cita_medica' tramite_medico.pk %}">Citas Médicas · Administrar días de gira</a></p>{% endfor %}
+    {% for tramite_social in tramites_servicio_social %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'bloqueos_cita_servicio_social' tramite_social.pk %}">Servicio Social · Administrar días de gira</a></p>{% endfor %}
     <!-- SECCIÓN 1: AGENDA DE VENTANILLA -->
     <div class="section-box">
         <h2 class="section-title">Agenda de Ventanilla</h2>
@@ -263,6 +264,9 @@
                                 {% elif sol.tramite.servicio_procuraduria == 'socioeconomico' and perms.ciudadanos.revisar_procuraduria %}
                                   <a href="{% url 'social_revisar' sol.pk %}" class="btn-revisar">Validar documentos</a>
                                 {% endif %}
+                            {% elif sol.tramite.es_servicio_social %}
+                                <a href="{% url 'revisar_solicitud' sol.pk %}" class="btn-revisar">Validar documentos</a>
+                                {% if sol.estado == 'Aprobado' %}<a href="{% url 'asignar_cita_servicio_social' sol.pk %}" class="btn-revisar" data-clinical-modal data-dialog-title="Servicio Social · Asignación de cita">{% if sol.cita_agendada %}Revisar asignación{% else %}Asignar cita{% endif %}</a>{% endif %}
                             {% elif sol.tramite.es_cita_medica %}
                                 {% if not sol.tramite.es_cita_dental %}
                                     <a href="{% url 'asignar_cita_medica' sol.pk %}" class="btn-revisar" data-clinical-modal>{% if sol.cita_agendada %}Revisar asignación{% else %}Asignar cita{% endif %}</a>

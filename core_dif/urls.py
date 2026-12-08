@@ -3,6 +3,7 @@ from django.urls import path
 from django.contrib.auth import views as auth_views
 from ciudadanos import bienvenida
 from ciudadanos import agenda_medica
+from ciudadanos import agenda_servicio_social
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 
 from django.conf import settings
@@ -42,6 +43,8 @@ urlpatterns = [
     path('funcionario/bienvenida/', bienvenida.iniciar, name='bienvenida_funcionario'),
     path('funcionario/medica/solicitud/<int:pk>/', agenda_medica.asignar, name='asignar_cita_medica'),
     path('funcionario/medica/bloqueos/<int:pk>/', agenda_medica.bloqueos, name='bloqueos_cita_medica'),
+    path('funcionario/servicio-social/solicitud/<int:pk>/', agenda_servicio_social.asignar, name='asignar_cita_servicio_social'),
+    path('funcionario/servicio-social/bloqueos/<int:pk>/', agenda_servicio_social.bloqueos, name='bloqueos_cita_servicio_social'),
     path('funcionario/panel/', views.panel_funcionario, name='panel_funcionario'),
     path('funcionario/revisar/<int:solicitud_id>/', views.revisar_solicitud, name='revisar_solicitud'),
     path('funcionario/cita/<int:pk>/', panel_clinico.cita_detalle, name='panel_cita_medica'),

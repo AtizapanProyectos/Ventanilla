@@ -84,6 +84,17 @@ class HorarioConsultaInline(admin.TabularInline):
     extra = 0
 
 
+class HorarioServicioSocialInline(admin.TabularInline):
+    model = HorarioCitaServicioSocial
+    extra = 0
+
+
+@admin.register(BloqueoCitaServicioSocial)
+class BloqueoServicioSocialAdmin(admin.ModelAdmin):
+    list_display = ('tramite', 'desde', 'hasta', 'motivo')
+    list_filter = ('tramite', 'desde')
+
+
 @admin.register(BloqueoConsultaMedica)
 class BloqueoConsultaAdmin(admin.ModelAdmin):
     list_display = ('tramite', 'desde', 'hasta', 'motivo')
@@ -98,6 +109,8 @@ class TramiteAdmin(admin.ModelAdmin):
     inlines = [RequisitoInline, TurnoMedicoInline]
 
     def get_inlines(self, request, obj=None):
+        if obj and obj.es_servicio_social:
+            return [RequisitoInline, HorarioServicioSocialInline]
         if obj and obj.es_cita_medica and not obj.es_cita_dental:
             return [RequisitoInline, HorarioConsultaInline]
         return [*self.inlines, HorarioProveedorInline] if obj and obj.es_alta_proveedor else self.inlines
@@ -235,6 +248,14 @@ class ArchivoRequisitoAdmin(admin.ModelAdmin):
 class CitaAdminForm(forms.ModelForm):
     def _validar_reprogramacion(self, fecha, hora):
         cita = self.instance
+        if cita.tramite.es_servicio_social:
+            from .agenda_servicio_social import validar_turno
+            Tramite.objects.select_for_update().get(pk=cita.tramite_id)
+            try:
+                validar_turno(cita.tramite, fecha, hora, cita.pk)
+            except forms.ValidationError as error:
+                self.add_error('fecha', error)
+            return
         if cita.tramite.es_cita_medica and not cita.tramite.es_cita_dental:
             from .agenda_medica import validar_turno
             Tramite.objects.select_for_update().get(pk=cita.tramite_id)

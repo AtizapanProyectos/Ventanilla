@@ -390,6 +390,42 @@ class BloqueoConsultaMedica(models.Model):
             raise ValidationError('La fecha final debe ser igual o posterior a la inicial.')
 
 
+class HorarioCitaServicioSocial(models.Model):
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='horarios_cita_social')
+    dia = models.PositiveSmallIntegerField(choices=HorarioDireccion.DIAS_SEMANA[:5])
+    inicio = models.TimeField(default='09:00')
+    fin = models.TimeField(default='18:00')
+    duracion = models.PositiveSmallIntegerField('duración en minutos', default=30)
+
+    class Meta:
+        ordering = ('dia', 'inicio')
+        verbose_name_plural = 'horarios de cita de Servicio Social'
+        constraints = [models.UniqueConstraint(fields=('tramite', 'dia'), name='horario_cita_social_dia_unico')]
+
+    def clean(self):
+        if self.tramite_id and not self.tramite.es_servicio_social:
+            raise ValidationError('Selecciona un trámite de Servicio Social.')
+        if self.inicio and self.fin and (self.inicio >= self.fin or not self.duracion):
+            raise ValidationError('Revisa las horas de atención y la duración.')
+
+
+class BloqueoCitaServicioSocial(models.Model):
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='bloqueos_cita_social')
+    desde = models.DateField()
+    hasta = models.DateField()
+    motivo = models.CharField(max_length=200, default='Recorrido o gira a periféricos')
+
+    class Meta:
+        ordering = ('desde', 'pk')
+        verbose_name_plural = 'bloqueos de Servicio Social por giras'
+
+    def clean(self):
+        if self.tramite_id and not self.tramite.es_servicio_social:
+            raise ValidationError('Este bloqueo corresponde exclusivamente a Servicio Social.')
+        if self.desde and self.hasta and self.hasta < self.desde:
+            raise ValidationError('La fecha final debe ser igual o posterior a la inicial.')
+
+
 class TurnoMedico(models.Model):
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='turnos_medicos')
     dia_semana = models.PositiveSmallIntegerField('día', choices=[(0, 'Lunes'), (1, 'Martes')])

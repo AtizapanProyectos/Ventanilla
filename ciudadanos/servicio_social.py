@@ -206,31 +206,6 @@ def agendar(request, solicitud):
         messages.error(request, 'La cita se habilita cuando se validan todos los requisitos.')
         return redirect('mis_tramites')
 
-    error = ''
-    if request.method == 'POST':
-        turno = citas_medicas.leer_turno(request.POST.get('turno', ''))
-        if turno:
-            fecha, hora = turno
-            with transaction.atomic():
-                tramite = Tramite.objects.select_for_update().get(pk=solicitud.tramite_id)
-                solicitud = Solicitud.objects.select_for_update().get(pk=solicitud.pk)
-                if hasattr(solicitud, 'cita'):
-                    return redirect('ticket_servicio_social', solicitud.pk)
-                if (
-                    solicitud.estado == 'Aprobado' and validada(solicitud)
-                    and citas_medicas.en_ventana(fecha, hora, timezone.localtime())
-                    and (fecha.weekday(), hora) in set(_horarios(tramite))
-                    and not Cita.objects.filter(tramite=tramite, fecha=fecha, hora=hora)
-                    .exclude(estado__in=('Cancelada', 'Reprogramada')).exists()
-                ):
-                    Cita.objects.create(
-                        solicitud=solicitud, tramite=tramite, ciudadano_id=solicitud.ciudadano_id,
-                        fecha=fecha, hora=hora, folio_cita=f'CITA-{uuid4().hex[:15].upper()}',
-                    )
-                    return redirect('ticket_servicio_social', solicitud.pk)
-        error = 'Ese turno ya no está disponible. Selecciona otro horario.'
-
-    return render(request, 'ventanilla/cita_medica_agenda.html', {
-        'solicitud': solicitud, 'error': error, 'requisitos_cita': REQUISITOS_CITA,
-        'dias': citas_medicas.calendario(solicitud.tramite, timezone.localtime(), list(_horarios(solicitud.tramite))),
+    return render(request, 'ventanilla/cita_servicio_social_pendiente.html', {
+        'solicitud': solicitud, 'requisitos_cita': REQUISITOS_CITA,
     })
