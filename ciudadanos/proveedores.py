@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.validators import FileExtensionValidator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Max
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET
 from PIL import Image, UnidentifiedImageError
 
 from . import citas_medicas
-from .models import ArchivoRequisito, Cita, Ciudadano, Solicitud, Tramite, validar_pdf_clinico
+from .models import ArchivoRequisito, Cita, Ciudadano, RevisionDocumentoProveedor, Solicitud, Tramite, validar_pdf_clinico
 
 
 def puede_validar(user):
@@ -122,12 +122,29 @@ class DocumentosProveedorForm(forms.Form):
             })
 
 
+def archivos_actuales(solicitud):
+    ultimos = solicitud.archivos.order_by().values('requisito_id').annotate(ultimo=Max('pk')).values('ultimo')
+    return ArchivoRequisito.objects.filter(pk__in=ultimos)
+
+
+def conservar_revision(archivo):
+    original = archivo.origen or archivo
+    contenido = original.contenido_pdf
+    if contenido is None and original.archivo:
+        with original.archivo.open('rb') as fuente:
+            contenido = fuente.read()
+    RevisionDocumentoProveedor.objects.create(archivo=archivo,
+        nombre=original.nombre_pdf or original.archivo.name or 'Documento anterior', contenido=contenido,
+        ruta_original=original.archivo.name or '', estado_validacion=archivo.estado_validacion,
+        observaciones=archivo.observaciones or '', fecha_original=archivo.fecha_subida)
+
+
 def validada(solicitud):
     datos = solicitud.datos_proveedor
     if not datos.get('rfc') or datos.get('tipo_persona') not in dict(Ciudadano.TIPOS_PERSONA):
         return False
     ids = {r.pk for r in requisitos_aplicables(solicitud.tramite, datos)}
-    archivos = list(solicitud.archivos.filter(requisito_id__in=ids).values_list('requisito_id', 'estado_validacion'))
+    archivos = list(archivos_actuales(solicitud).filter(requisito_id__in=ids).values_list('requisito_id', 'estado_validacion'))
     return bool(ids) and ids == {pk for pk, estado in archivos if estado == 'Aprobado'} and all(
         estado == 'Aprobado' for _, estado in archivos
     )
@@ -141,7 +158,7 @@ def iniciar(request, tramite, solicitud=None):
     )
     existentes = {}
     if solicitud:
-        existentes = {a.requisito_id: a for a in solicitud.archivos.select_related('origen').defer('contenido_pdf')}
+        existentes = {a.requisito_id: a for a in archivos_actuales(solicitud).select_related('origen').defer('contenido_pdf')}
     datos = solicitud.datos_proveedor if solicitud else None
     perfil_valido = perfil.is_valid() if request.method == 'POST' and not datos else False
     if perfil_valido:
@@ -188,9 +205,12 @@ def iniciar(request, tramite, solicitud=None):
                     nuevo = documentos.cleaned_data[campo.name]
                     previo = item['previo']
                     archivo = item['existente']
-                    # Los vínculos son inmutables. Al corregir se crea una revisión nueva si ya tiene vínculos.
-                    if archivo and archivo.vinculos.exists():
-                        raise PermissionDenied('Este archivo ya está vinculado a otro trámite.')
+                    if archivo:
+                        archivo = ArchivoRequisito.objects.select_for_update().get(pk=archivo.pk)
+                        conservar_revision(archivo)
+                        # A linked source stays immutable; only this application's current version changes.
+                        if archivo.vinculos.exists():
+                            archivo = None
                     if archivo is None:
                         archivo = ArchivoRequisito(solicitud=solicitud, requisito=req)
                     archivo.origen = None
@@ -214,6 +234,7 @@ def iniciar(request, tramite, solicitud=None):
                     archivo.titular_documento = titular(req, datos, request.user)
                     archivo.estado_validacion = 'Pendiente'
                     archivo.observaciones = ''
+                    archivo.fecha_subida = timezone.now()
                     archivo.save()
                 else:
                     Ciudadano.objects.filter(pk=request.user.pk).update(**{
@@ -237,7 +258,7 @@ def revisar(request, solicitud):
         if request.method == 'POST':
             solicitud = Solicitud.objects.select_for_update().get(pk=solicitud.pk)
         requisitos = requisitos_aplicables(solicitud.tramite, solicitud.datos_proveedor)
-        archivos = list(solicitud.archivos.filter(requisito__in=requisitos).select_related('requisito', 'origen').defer('contenido_pdf'))
+        archivos = list(archivos_actuales(solicitud).filter(requisito__in=requisitos).select_related('requisito', 'origen').defer('contenido_pdf'))
         if request.method == 'POST' and not hasattr(solicitud, 'cita'):
             for archivo in archivos:
                 estado = request.POST.get(f'estado_doc_{archivo.pk}')
@@ -331,3 +352,26 @@ def agendar(request, solicitud):
             solicitud.tramite, timezone.localtime(), list(_horarios(solicitud.tramite)),
         ),
     })
+
+
+@require_GET
+@never_cache
+def descargar_revision(request, pk):
+    if not request.user.is_authenticated:
+        raise Http404
+    revision = get_object_or_404(RevisionDocumentoProveedor.objects.select_related('archivo__solicitud'), pk=pk)
+    solicitud = revision.archivo.solicitud
+    from .asignaciones import permite
+    if solicitud.ciudadano_id != request.user.pk and not (
+        puede_validar(request.user) and permite(request.user, solicitud.tramite_id)
+    ):
+        raise Http404
+    if revision.contenido is not None:
+        return FileResponse(BytesIO(revision.contenido), filename=revision.nombre, content_type='application/pdf')
+    if revision.ruta_original:
+        from django.core.files.storage import default_storage
+        try:
+            return FileResponse(default_storage.open(revision.ruta_original,'rb'),filename=revision.nombre)
+        except FileNotFoundError:
+            pass
+    raise Http404

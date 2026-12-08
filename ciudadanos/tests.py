@@ -444,6 +444,52 @@ class CitasMedicasTests(TestCase):
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
 class ProveedoresTests(TestCase):
+    def comprobar_historial_correccion(self, vinculado=False):
+        from .models import RevisionDocumentoProveedor
+        from .proveedores import archivos_actuales, validada
+        self.client.post(self.inicio,self.datos_carga(self.perfil))
+        solicitud=Solicitud.objects.get(tramite=self.tramite)
+        original=solicitud.archivos.first()
+        if vinculado:
+            otra=Solicitud.objects.create(ciudadano=self.usuario,tramite=self.tramite,folio='TRAM-VINCULO-PRUEBA')
+            enlace=self.Archivo.objects.create(solicitud=otra,requisito=original.requisito,origen=original,
+                tipo_documento=original.tipo_documento,titular_documento=original.titular_documento)
+        self.client.force_login(self.revisor)
+        revision=reverse('revisar_solicitud',args=[solicitud.pk])
+        datos={f'estado_doc_{a.pk}':'Aprobado' for a in solicitud.archivos.all()}
+        datos.update({f'estado_doc_{original.pk}':'Rechazado',f'obs_doc_{original.pk}':'Documento ilegible'})
+        self.client.post(revision,datos)
+        self.client.force_login(self.usuario)
+        corregir=reverse('corregir_solicitud',args=[solicitud.pk])
+        self.assertContains(self.client.get(corregir),'Documento ilegible')
+        self.assertRedirects(self.client.post(corregir,{'accion':'enviar',
+            f'req_{original.requisito_id}':SimpleUploadedFile('corregido.pdf',b'%PDF-1.4 corregido','application/pdf')}),reverse('mis_tramites'))
+        historial=RevisionDocumentoProveedor.objects.get(archivo__solicitud=solicitud)
+        self.assertEqual(bytes(historial.contenido),b'%PDF-1.4')
+        self.assertEqual(historial.observaciones,'Documento ilegible')
+        actual=archivos_actuales(solicitud).get(requisito=original.requisito)
+        self.assertEqual(bytes(actual.contenido_pdf),b'%PDF-1.4 corregido')
+        self.assertContains(self.client.get(corregir),'Versiones anteriores conservadas')
+        descarga=reverse('revision_documento_proveedor',args=[historial.pk])
+        self.assertEqual(b''.join(self.client.get(descarga).streaming_content),b'%PDF-1.4')
+        if vinculado:
+            original.refresh_from_db()
+            self.assertNotEqual(actual.pk,original.pk)
+            self.assertEqual(bytes(original.contenido_pdf),b'%PDF-1.4')
+            self.assertEqual(b''.join(self.client.get(reverse('documento_proveedor',args=[enlace.pk])).streaming_content),b'%PDF-1.4')
+        self.client.force_login(self.revisor)
+        self.client.post(revision,{f'estado_doc_{a.pk}':'Aprobado' for a in archivos_actuales(solicitud)})
+        solicitud.refresh_from_db()
+        self.assertTrue(validada(solicitud))
+        self.client.force_login(self.otro)
+        self.assertEqual(self.client.get(descarga).status_code,404)
+
+    def test_correccion_conserva_documento_anterior(self):
+        self.comprobar_historial_correccion()
+
+    def test_correccion_de_fuente_vinculada_conserva_los_vinculos(self):
+        self.comprobar_historial_correccion(vinculado=True)
+
     def test_horarios_proveedor_dos_jornadas_solo_entre_semana(self):
         from .proveedores import _horarios
         turnos = set(_horarios(self.tramite))

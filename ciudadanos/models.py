@@ -250,6 +250,26 @@ class ArchivoRequisito(models.Model):
     def __str__(self):
         return f"Archivo para {self.requisito.descripcion} - Solicitud {self.solicitud.folio}"
 
+    @property
+    def historial_proveedor(self):
+        return RevisionDocumentoProveedor.objects.filter(archivo__solicitud_id=self.solicitud_id,
+            archivo__requisito_id=self.requisito_id).order_by('-creado','-pk')
+
+
+class RevisionDocumentoProveedor(models.Model):
+    archivo = models.ForeignKey(ArchivoRequisito, on_delete=models.CASCADE, related_name='revisiones_proveedor')
+    nombre = models.CharField(max_length=255)
+    contenido = models.BinaryField(null=True, blank=True)
+    ruta_original = models.CharField(max_length=500, blank=True)
+    estado_validacion = models.CharField(max_length=20)
+    observaciones = models.TextField(blank=True)
+    fecha_original = models.DateTimeField()
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = 'versiones de documentos de proveedores'
+        ordering = ('-creado', '-pk')
+
 
 
 class Cita(models.Model):

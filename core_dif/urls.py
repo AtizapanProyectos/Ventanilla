@@ -57,6 +57,7 @@ urlpatterns = [
     path('servicio-social/cita/<int:solicitud_id>/ticket/', views.ticket_servicio_social, name='ticket_servicio_social'),
     path('servicio-social/documento/<int:pk>/', servicio_social.descargar, name='descargar_documento_servicio_social'),
     path('proveedores/documento/<int:pk>/', proveedores.descargar, name='documento_proveedor'),
+    path('proveedores/documento/version/<int:pk>/', proveedores.descargar_revision, name='revision_documento_proveedor'),
     path('proveedores/cita/<int:solicitud_id>/ticket/', views.ticket_proveedor, name='ticket_proveedor'),
     path('procuraduria/solicitud/<int:pk>/', procuraduria.solicitud_detalle, name='social_solicitud'),
     path('procuraduria/revisar/<int:pk>/', procuraduria.revisar, name='social_revisar'),

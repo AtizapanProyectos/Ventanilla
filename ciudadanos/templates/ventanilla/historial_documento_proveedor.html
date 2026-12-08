@@ -1,0 +1,5 @@
+{% if archivo.historial_proveedor %}
+<details><summary>Versiones anteriores conservadas</summary><ul>
+{% for revision in archivo.historial_proveedor %}<li><a href="{% url 'revision_documento_proveedor' revision.pk %}" target="_blank" rel="noopener">{{ revision.nombre }}</a> · {{ revision.fecha_original|date:'d/m/Y H:i' }} · {{ revision.estado_validacion }}{% if revision.observaciones %}<p>{{ revision.observaciones }}</p>{% endif %}</li>{% endfor %}
+</ul></details>
+{% endif %}

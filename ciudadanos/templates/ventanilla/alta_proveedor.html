@@ -29,7 +29,7 @@
     {% endif %}
     {% if documentos %}
       <h2>Documentación</h2>
-      <p>Adjunta documentos en PDF de hasta 5 MB. Para las dos fotografías puedes adjuntar PDF, JPG o PNG.</p>
+      <p>Adjunta documentos en PDF de hasta 5 MB. Las fotografías solo se presentan el día de la cita; no se cargan en línea.</p>
       <p>Los documentos reutilizados serán revisados por Administración para esta solicitud.</p>
       {{ documentos.non_field_errors }}
       <div class="dif-fields">
@@ -46,6 +46,7 @@
             <p>{{ item.existente.get_estado_validacion_display }}</p>
             {% if item.existente.observaciones %}<p role="status">{{ item.existente.observaciones }}</p>{% endif %}
             <a href="{% url 'documento_proveedor' item.existente.pk %}" target="_blank" rel="noopener">Ver documento</a>
+            {% include 'ventanilla/historial_documento_proveedor.html' with archivo=item.existente %}
           {% endif %}
           {% if editable and item.campo %}{{ item.campo }}{{ item.campo.errors }}{% endif %}
         </div>

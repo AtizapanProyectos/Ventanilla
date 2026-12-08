@@ -10,6 +10,7 @@
     <p>RFC {{ solicitud.datos_proveedor.rfc }} · {% if solicitud.datos_proveedor.tipo_persona == 'moral' %}Persona Moral{% else %}Persona Física{% endif %}</p>
     <p>Propietario o representante · {{ solicitud.ciudadano.nombre }} {{ solicitud.ciudadano.apellidos }} · {{ solicitud.ciudadano.curp }}</p>
     <p>Revisa vigencia, identidad y periodos fiscales antes de aprobar cada documento.</p>
+    <p>Los documentos no caducan automáticamente. Al corregirlos, las versiones anteriores permanecen disponibles en el expediente.</p>
     <form method="post">
       {% csrf_token %}
       {% for archivo in archivos %}
@@ -17,6 +18,7 @@
         <legend>{{ archivo.requisito.descripcion }}</legend>
         {% if archivo.origen_id %}<p>Documento reutilizado · {{ archivo.origen.solicitud.tramite.nombre }} · {{ archivo.origen.solicitud.folio }}</p>{% else %}<p>Documento cargado para esta solicitud</p>{% endif %}
         <a href="{% url 'documento_proveedor' archivo.pk %}" target="_blank" rel="noopener">Abrir documento</a>
+        {% include 'ventanilla/historial_documento_proveedor.html' %}
         <div class="dif-fields">
           <div class="dif-field"><label for="estado-{{ archivo.pk }}">Validación</label>
             <select id="estado-{{ archivo.pk }}" name="estado_doc_{{ archivo.pk }}"{% if solicitud.cita %} disabled{% endif %}>
