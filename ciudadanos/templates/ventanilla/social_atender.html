@@ -14,13 +14,16 @@
       <dt>Contacto</dt><dd>{{ identidad.telefono }} · {{ identidad.correo }}</dd>
       <dt>Domicilio</dt><dd>{{ identidad.calle }} {{ identidad.numero }} {{ identidad.numero_interior }}, {{ identidad.colonia }}, {{ identidad.municipio }}, {{ identidad.estado_domicilio }}, {{ identidad.cp }}</dd>
     </dl>
-    {% if entrevista.finalizada %}
+    {% if cita.estado == 'No asistió' %}
+      <section class="dif-cierre"><h2>Inasistencia registrada</h2><p>Se dejó constancia institucional de la falta de asistencia después de la tolerancia.</p>{% if cita.constancia_inasistencia %}<a class="btn-solid" href="{% url 'constancia_inasistencia_socio' cita.constancia_inasistencia.pk %}">Descargar constancia PDF</a>{% endif %}</section>
+    {% elif entrevista.finalizada %}
       <div class="dif-cierre"><h2>Atención finalizada</h2>
         <p><a target="_blank" href="{% url 'social_formato' entrevista.pk 'pdf' %}">Vista previa e impresión</a></p>
         <p><a href="{% url 'social_formato' entrevista.pk 'pdf' %}?descargar=1">Descargar PDF</a></p>
         <p><a href="{% url 'social_formato' entrevista.pk 'docx' %}">Descargar Word</a></p>
       </div>
     {% else %}
+      {% if puede_inasistencia and cita.estado == 'Programada' %}<details class="social-documento"><summary>Control de asistencia · 10 minutos de tolerancia</summary><p>Registra la inasistencia únicamente si el ciudadano no se presentó una vez transcurridos 10 minutos desde la hora de su cita. Se generará una constancia institucional.</p><form method="post" action="{% url 'inasistencia_socio' cita.pk %}">{% csrf_token %}<label for="nota-inasistencia">Observaciones de la inasistencia (opcional)</label><textarea id="nota-inasistencia" name="observaciones" maxlength="600" rows="3" style="width:100%"></textarea><button class="dif-secondary" type="submit">Registrar inasistencia y generar constancia</button></form></details>{% endif %}
       {% for mensaje in messages %}<p role="status">{{ mensaje }}</p>{% endfor %}
       {% if error %}<p class="dif-alert" role="alert">{{ error }}</p>{% endif %}
       <form method="post" data-social-atencion>

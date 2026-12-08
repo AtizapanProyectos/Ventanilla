@@ -657,7 +657,7 @@ class ProcuraduriaTests(TestCase):
         vacio = IdentificacionForm({'modalidad': 'beca', 'referencia': ''})
         self.assertIn('escuela', vacio.errors['referencia'][0])
         judicial = IdentificacionForm({'modalidad': 'judicial'})
-        self.assertIn('Juzgado', judicial.fields['referencia'].label)
+        self.assertIn('modalidad', judicial.errors)
 
     def test_admin_elimina_ciudadano_con_documentos_y_vinculos_en_cascada(self):
         from django.contrib import admin
@@ -722,7 +722,7 @@ class ProcuraduriaTests(TestCase):
             'persona': 'titular', 'nombre': 'Persona Prueba', 'curp': self.user.pk, 'fecha_nacimiento': '1990-05-10',
             'parentesco': 'Titular', 'telefono': '5555555555', 'correo': self.user.email, 'calle': 'Calle', 'numero': '10',
             'colonia': 'Centro', 'municipio': 'Atizapan', 'estado_domicilio': 'Mexico', 'cp': '52900',
-            'modalidad': 'general', 'referencia': 'Institucion y caso 1',
+            'modalidad': 'hospital', 'referencia': 'Institucion y caso 1', 'sede_atencion': self.sede.pk,
         }
 
     def iniciar(self, tramite, **datos):
@@ -841,14 +841,14 @@ class ProcuraduriaTests(TestCase):
     def test_modalidades_validacion_simple_y_reutilizacion(self):
         from .models import DocumentoSocial
         from .procuraduria import tipos_requeridos
-        solicitud = self.iniciar(self.estudio, modalidad='judicial')
-        self.assertIn('oficio_judicial', tipos_requeridos(solicitud))
-        self.assertNotIn('solicitud_institucion', tipos_requeridos(solicitud))
+        solicitud = self.iniciar(self.estudio, modalidad='hospital')
+        self.assertNotIn('oficio_judicial', tipos_requeridos(solicitud))
+        self.assertIn('solicitud_institucion', tipos_requeridos(solicitud))
         self.documentos_aprobados(solicitud)
         cita = self.reservar(solicitud)
         cita.estado = 'Atendida'
         cita.save(update_fields=['estado'])
-        nueva = self.iniciar(self.estudio, modalidad='judicial')
+        nueva = self.iniciar(self.estudio, modalidad='hospital')
         self.assertEqual(nueva.requisitos_sociales.count(), 4)
         self.assertEqual(DocumentoSocial.objects.count(), 4)
         self.assertEqual(nueva.estado, 'Aprobado')

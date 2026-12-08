@@ -4,6 +4,7 @@ from django.contrib.auth import views as auth_views
 from ciudadanos import bienvenida
 from ciudadanos import agenda_medica
 from ciudadanos import agenda_servicio_social
+from ciudadanos import inasistencia_socio
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 
 from django.conf import settings
@@ -65,6 +66,8 @@ urlpatterns = [
     path('procuraduria/ticket/<int:pk>/', procuraduria.ticket, name='social_ticket'),
     path('procuraduria/documento/<int:pk>/', procuraduria.documento, name='social_documento'),
     path('procuraduria/atender/<int:pk>/', procuraduria.atender, name='social_atender'),
+    path('procuraduria/inasistencia/<int:pk>/', inasistencia_socio.registrar, name='inasistencia_socio'),
+    path('procuraduria/inasistencia/constancia/<int:pk>/', inasistencia_socio.descargar, name='constancia_inasistencia_socio'),
     path('procuraduria/formato/<int:pk>/<str:extension>/', procuraduria.formato, name='social_formato'),
 ]
 

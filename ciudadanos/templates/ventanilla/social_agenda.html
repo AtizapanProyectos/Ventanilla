@@ -11,6 +11,7 @@
       {% for s in sedes %}<option value="{{ s.pk }}"{% if sede.pk == s.pk %} selected{% endif %}>{{ s.nombre }}</option>{% endfor %}
     </select></div><button class="dif-secondary">Ver horarios</button></form>{% endif %}
     {% if sede %}<p>{{ sede.direccion }}</p>{% endif %}
+    {% if solicitud.tramite.servicio_procuraduria == 'socioeconomico' %}<p>{{ sede.telefono }}</p><p>Horario de atención: solo lunes y viernes, de 09:00 a 14:00. Puedes elegir cualquiera de las sedes disponibles.</p><p>Tolerancia: 10 minutos. El día de la cita presenta únicamente tu INE; los demás documentos se cargan en línea.</p>{% endif %}
     {% if solicitud.tramite.servicio_estancia %}<p>{{ sede.telefono }}{% if sede.mapa %} · <a href="{{ sede.mapa }}" target="_blank" rel="noopener">Ver ubicación</a>{% endif %}</p><p>Atención de lunes a viernes, de 08:30 a 14:00. Máximo cinco citas por estancia y día.</p>{% endif %}
     {% if error %}<p class="dif-alert">{{ error }}</p>{% endif %}
     <form method="post">

@@ -183,6 +183,7 @@ class Solicitud(models.Model):
     porcentaje_creditos = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     datos_proveedor = models.JSONField(default=dict, blank=True, editable=False)
     persona_social = models.ForeignKey('PersonaSocial', on_delete=models.CASCADE, null=True, blank=True)
+    sede_atencion = models.ForeignKey('SedeSocial', on_delete=models.SET_NULL, null=True, blank=True, related_name='solicitudes_atencion')
     datos_sociales = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
@@ -692,6 +693,19 @@ class AtencionSocial(models.Model):
     actualizado = models.DateTimeField(auto_now=True)
 
 
+class ConstanciaInasistenciaSocial(models.Model):
+    cita = models.OneToOneField(Cita, on_delete=models.CASCADE, related_name='constancia_inasistencia')
+    tolerancia_minutos = models.PositiveSmallIntegerField(default=10)
+    limite_tolerancia = models.DateTimeField()
+    registrado = models.DateTimeField(auto_now_add=True)
+    funcionario = models.ForeignKey(Ciudadano, on_delete=models.SET_NULL, null=True, related_name='+')
+    observaciones = models.TextField(blank=True)
+    pdf = models.BinaryField()
+
+    class Meta:
+        verbose_name_plural = 'constancias de inasistencia de Estudio Socioeconómico'
+
+
 class BloqueoAgenda(models.Model):
     sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE, null=True, blank=True)
     funcionario = models.ForeignKey(Ciudadano, on_delete=models.CASCADE, null=True, blank=True)
@@ -850,6 +864,8 @@ class AsignacionFuncionario(models.Model):
     area = models.ForeignKey(Direccion, on_delete=models.CASCADE, null=True, blank=True)
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, null=True, blank=True)
     activa = models.BooleanField(default=True)
+    todas_las_sedes = models.BooleanField('Ver todas las sedes de Estudio Socioeconómico', default=False)
+    sedes = models.ManyToManyField('SedeSocial', blank=True, related_name='asignaciones_funcionarios')
     puede_consultar = models.BooleanField('Consultar expedientes y citas', default=True)
     puede_validar = models.BooleanField('Validar documentos y confirmar lugares', default=True)
     puede_capturar = models.BooleanField('Capturar y modificar información', default=True)

@@ -466,9 +466,11 @@ class AsignacionFuncionarioAdmin(admin.ModelAdmin):
     list_filter = ('activa', 'area', 'tramite')
     search_fields = ('usuario__curp', 'usuario__nombre', 'usuario__apellidos')
     autocomplete_fields = ('usuario', 'tramite')
-    filter_horizontal = ('permisos_personalizados',)
+    filter_horizontal = ('permisos_personalizados','sedes')
     fieldsets = (
         ('Funcionario y ámbito', {'fields': ('usuario','area','tramite','activa')}),
+        ('Sedes de Estudio Socioeconómico', {'fields':('todas_las_sedes','sedes'),
+          'description':'La administradora puede ver todas. Los usuarios ordinarios eligen una sede en su bienvenida.'}),
         ('Acciones permitidas', {'fields': ('puede_consultar','puede_validar','puede_capturar','puede_finalizar','puede_cancelar','puede_descargar')}),
         ('Permisos específicos (opcional)', {'fields': ('personalizar_permisos','permisos_personalizados'),
           'description': 'Los permisos seleccionados se limitan al trámite o área asignados; no otorgan administración de usuarios.'}),

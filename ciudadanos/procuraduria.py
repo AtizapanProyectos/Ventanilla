@@ -22,6 +22,7 @@ from .models import (
 from .social_forms import (
     CONTACTO, EntrevistaForm, FamiliaFormSet, IdentificacionForm, datos_cuenta, serializable,
 )
+from .sedes_socio import accion_permitida
 
 DOCUMENTOS = {
     'comprobante_domicilio': 'Comprobante de domicilio (agua, luz o teléfono), hasta tres meses',
@@ -123,7 +124,7 @@ def iniciar(request, tramite):
     if psicologia:
         inicial['municipio'] = inicial.get('municipio') or 'Atizapán de Zaragoza'
         inicial['estado_domicilio'] = inicial.get('estado_domicilio') or 'Estado de México'
-    inicial['modalidad'] = 'general'
+    inicial['modalidad'] = 'beca'
     campos_faltantes = [
         n for n in IdentificacionForm.base_fields
         if not inicial.get(n) and n not in ('curp', 'rfc_personal', 'numero_interior', 'correo', 'referencia', 'modalidad')
@@ -131,7 +132,11 @@ def iniciar(request, tramite):
     formulario = IdentificacionForm(
         request.POST if request.method == 'POST' else None, initial=inicial, psicologia=psicologia,
     )
+    if not psicologia:
+        formulario.fields['sede_atencion'] = forms.ModelChoiceField(label='¿En qué sede deseas realizar el estudio?',
+            queryset=SedeSocial.objects.filter(activa=True, horariosocial__tramite=tramite).distinct())
     if request.method == 'POST' and formulario.is_valid():
+        sede_elegida = formulario.cleaned_data.pop('sede_atencion', None)
         datos = {**serializable(inicial), **serializable(formulario.cleaned_data)}
         if psicologia:
             datos.pop('modalidad', None)
@@ -159,11 +164,12 @@ def iniciar(request, tramite):
                 })
             activa = Solicitud.objects.filter(
                 ciudadano=request.user, tramite=tramite, persona_social=persona,
-            ).exclude(cita__estado__in=('Atendida', 'Cancelada', 'Reprogramada')).exclude(estado='Rechazado').first()
+            ).exclude(cita__estado__in=('Atendida', 'Cancelada', 'Reprogramada', 'No asistió')).exclude(estado='Rechazado').first()
             if activa:
                 return redirect('social_agenda' if psicologia else 'social_solicitud', activa.pk)
             solicitud = Solicitud.objects.create(
                 ciudadano=request.user, tramite=tramite, persona_social=persona, datos_sociales=datos,
+                sede_atencion=sede_elegida,
                 estado='Aprobado' if psicologia else 'Pendiente', folio=f'TRAM-{uuid4().hex[:15].upper()}',
             )
             for tipo in tipos_requeridos(solicitud):
@@ -370,6 +376,8 @@ def agenda(request, pk):
     if solicitud.tramite.servicio_estancia:
         sedes = sedes.filter(pk=solicitud.registro_infantil.sede_id)
     sede_id = request.GET.get('sede') or request.POST.get('sede')
+    if not sede_id and solicitud.tramite.servicio_procuraduria == 'socioeconomico':
+        sede_id=solicitud.sede_atencion_id
     sede = get_object_or_404(sedes, pk=sede_id) if sede_id else sedes.first()
     error = ''
     ahora = timezone.localtime()
@@ -397,6 +405,9 @@ def agenda(request, pk):
                             solicitud=solicitud, tramite=solicitud.tramite, ciudadano=request.user,
                             turno_social=turno, fecha=fecha, hora=hora, folio_cita=f'CITA-{uuid4().hex[:15].upper()}',
                         )
+                        if solicitud.tramite.servicio_procuraduria == 'socioeconomico':
+                            solicitud.sede_atencion=sede
+                            solicitud.save(update_fields=['sede_atencion'])
                         return redirect('infantil_detalle', solicitud.pk) if solicitud.tramite.servicio_estancia else redirect('social_ticket', cita.pk)
         error = 'El turno seleccionado ya no tiene cupo. Selecciona otro horario.'
     dias = []
@@ -462,7 +473,11 @@ def atender(request, pk):
     anterior = AtencionSocial.objects.filter(
         cita__solicitud__persona_social=persona, cita__tramite__servicio_procuraduria=servicio,
         finalizada__isnull=False,
-    ).order_by('-finalizada').first()
+    )
+    if servicio == 'socioeconomico':
+        from .sedes_socio import filtrar_solicitudes
+        anterior=anterior.filter(cita__solicitud__in=filtrar_solicitudes(request.user,Solicitud.objects.all()))
+    anterior=anterior.order_by('-finalizada').first()
     inicial = entrevista.datos.copy() if entrevista else anterior.datos.copy() if anterior else {}
     if entrevista is None:
         for n in ('sexo', 'escolaridad', 'estado_civil', 'ocupacion'):
@@ -487,6 +502,8 @@ def atender(request, pk):
             with transaction.atomic():
                 cita = Cita.objects.select_for_update().get(pk=cita.pk)
                 entrevista, _ = AtencionSocial.objects.get_or_create(cita=cita)
+                if cita.estado not in ('Programada', 'Atendida'):
+                    raise PermissionDenied('La cita ya está cerrada y no admite captura de atención.')
                 if entrevista.finalizada:
                     return redirect('social_atender', pk)
                 entrevista.datos = datos
@@ -505,7 +522,9 @@ def atender(request, pk):
                     with transaction.atomic():
                         cita = Cita.objects.select_for_update().get(pk=cita.pk)
                         actual = AtencionSocial.objects.select_for_update().get(pk=entrevista.pk)
-                        if not actual.finalizada and actual.actualizado == entrevista.actualizado:
+                        if cita.estado not in ('Programada','Atendida'):
+                            error = 'La cita ya está cerrada. Recarga la atención para consultar su estado.'
+                        elif not actual.finalizada and actual.actualizado == entrevista.actualizado:
                             actual.word, actual.pdf = word, pdf
                             actual.finalizada = timezone.now()
                             actual.version += 1
@@ -527,6 +546,7 @@ def atender(request, pk):
     return render(request, 'ventanilla/social_atender.html', {
         'cita': cita, 'entrevista': entrevista, 'formulario': form, 'familia': familia,
         'identidad': identidad, 'error': error,
+        'puede_inasistencia': servicio == 'socioeconomico' and accion_permitida(request.user,cita.solicitud,'puede_finalizar'),
     })
 
 

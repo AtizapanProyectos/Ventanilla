@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% load static %}{% block content %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}">
+<main class="dif-shell"><section class="dif-card"><h1>No se registró la inasistencia</h1><p class="dif-alert" role="alert">{{ error }}</p><a class="dif-secondary" href="{% url 'social_atender' cita.pk %}">Volver a la atención</a></section></main>
+{% endblock %}

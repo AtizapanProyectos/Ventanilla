@@ -56,4 +56,4 @@ class EntregaDiciembreTests(TestCase):
         self.assertIn('$250',self.alta.indicaciones)
         self.assertIn('$65',self.alta.indicaciones)
         self.assertEqual(HorarioSocial.objects.filter(tramite__servicio_procuraduria='socioeconomico',
-          sede__nombre='DIF Subsistema Emiliano Zapata',fin='17:00').count(),5)
+          sede__nombre='DIF Subsistema Emiliano Zapata',fin='14:00',dia__in=(0,4)).count(),2)

@@ -14,9 +14,9 @@ CONTACTO = (
 )
 IDENTIFICACION = ('nombre', 'curp', 'fecha_nacimiento', 'parentesco', *CONTACTO)
 REFERENCIAS_ESTUDIO = {
-    'general': ('Institución que solicita el estudio', 'Nombre de la institución y referencia, si existe'),
     'beca': ('Nombre de la escuela o institución educativa', 'Escribe el nombre de la escuela o institución educativa'),
-    'judicial': ('Juzgado o autoridad y número de expediente', 'Nombre del juzgado o autoridad y referencia del expediente'),
+    'estancia': ('Estancia infantil que solicita el estudio', 'Nombre de la estancia infantil'),
+    'hospital': ('Hospital o institución de salud', 'Nombre del hospital o institución de salud'),
 }
 
 
@@ -63,7 +63,7 @@ class IdentificacionForm(forms.Form):
     estado_domicilio = forms.CharField(label='Estado', max_length=150)
     cp = forms.RegexField(label='Código postal', regex=r'^[0-9]{5}$')
     rfc_personal = forms.CharField(label='RFC personal (si existe)', max_length=13, required=False)
-    modalidad = forms.ChoiceField(choices=[('general', 'General'), ('beca', 'Beca'), ('judicial', 'Solicitud judicial')])
+    modalidad = forms.ChoiceField(label='Motivo del estudio', choices=[('beca', 'Beca'), ('estancia', 'Estancia infantil'), ('hospital', 'Apoyo a hospital')])
     referencia = forms.CharField(label='Institución o juzgado y referencia de la solicitud', max_length=250, required=False)
 
     def __init__(self, *args, psicologia=False, **kwargs):
@@ -73,8 +73,8 @@ class IdentificacionForm(forms.Form):
             self.fields.pop('referencia')
         else:
             campo = self.fields['referencia']
-            modalidad = self.data.get(self.add_prefix('modalidad')) if self.is_bound else self.initial.get('modalidad', 'general')
-            campo.label, placeholder = REFERENCIAS_ESTUDIO.get(modalidad, REFERENCIAS_ESTUDIO['general'])
+            modalidad = self.data.get(self.add_prefix('modalidad')) if self.is_bound else self.initial.get('modalidad', 'beca')
+            campo.label, placeholder = REFERENCIAS_ESTUDIO.get(modalidad, REFERENCIAS_ESTUDIO['beca'])
             campo.required = True
             campo.widget.attrs['placeholder'] = placeholder
             campo.error_messages['required'] = f'Completa el campo: {campo.label.lower()}.'

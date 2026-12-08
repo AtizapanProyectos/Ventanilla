@@ -238,7 +238,7 @@
                     <tr>
                         <td><span class="folio-chip">{{ sol.folio }}</span></td>
                         <td>{% if sol.persona_social %}{{ sol.persona_social.nombre }}<br><small>Responsable: {{ sol.ciudadano.nombre }} {{ sol.ciudadano.apellidos }}</small>{% else %}{{ sol.ciudadano.nombre }} {{ sol.ciudadano.apellidos }}{% endif %}</td>
-                        <td>{{ sol.tramite.nombre }}</td>
+                        <td>{{ sol.tramite.nombre }}{% if sol.tramite.servicio_procuraduria == 'socioeconomico' %}<br><small>Sede: {{ sol.sede_atencion.nombre|default:'Por elegir' }}</small>{% endif %}</td>
                         <td>{{ sol.fecha_creacion|date:"d M Y - H:i" }}</td>
                         <td>
                             <span class="status-tag {% if sol.estado == 'Aprobado' %}status-aprobado{% elif sol.estado == 'Rechazado' %}status-retrasado{% else %}status-pendiente{% endif %}">

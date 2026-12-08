@@ -14,9 +14,10 @@
       <div><dt>Persona atendida</dt><dd>{{ cita.solicitud.persona_social.nombre }}</dd></div>
       <div><dt>Cuenta responsable</dt><dd>{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}</dd></div>
       <div><dt>Sede</dt><dd>{{ cita.turno_social.sede.nombre }} · {{ cita.turno_social.sede.direccion }}</dd></div>
+      {% if cita.tramite.servicio_procuraduria == 'socioeconomico' and cita.turno_social.sede.telefono %}<div><dt>Teléfono de la sede</dt><dd>{{ cita.turno_social.sede.telefono }}</dd></div>{% endif %}
       <div><dt>Estado</dt><dd>{{ cita.estado }}</dd></div>
     </dl>
-    {% if cita.tramite.servicio_procuraduria == 'socioeconomico' %}<p class="dif-requisitos-cita">El pago y el registro en el libro de gobierno se realizan el día de la cita en Trabajo Social.</p>{% endif %}
+    {% if cita.tramite.servicio_procuraduria == 'socioeconomico' %}<section class="dif-requisitos-cita"><h2>Para tu atención</h2><p>Presenta únicamente tu INE para verificar tu identidad. Los demás documentos se entregan digitalmente.</p><p><strong>Tolerancia: 10 minutos</strong> después de la hora de la cita. Si no te presentas al concluir ese tiempo, el personal podrá registrar tu inasistencia.</p><p>El pago y el registro en el libro de gobierno se realizan el día de la cita en Trabajo Social.</p>{% if cita.constancia_inasistencia %}<a href="{% url 'constancia_inasistencia_socio' cita.constancia_inasistencia.pk %}">Descargar constancia de inasistencia</a>{% endif %}</section>{% endif %}
   </article>
   <div class="dif-ticket-acciones"><button class="btn-solid" onclick="window.print()">Imprimir comprobante</button></div>
   {% if cita.atencion_social.finalizada %}

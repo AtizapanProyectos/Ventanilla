@@ -154,3 +154,4 @@ if 'https://difdigital.atizapan.gob.mx' not in CSRF_TRUSTED_ORIGINS:
 AUTHENTICATION_BACKENDS = ['ciudadanos.asignaciones.AsignacionesBackend', 'django.contrib.auth.backends.ModelBackend']
 
 MIDDLEWARE.append('ciudadanos.asignaciones.AmbitoFuncionarioMiddleware')
+MIDDLEWARE.append('ciudadanos.sedes_socio.AmbitoSedeSocioMiddleware')

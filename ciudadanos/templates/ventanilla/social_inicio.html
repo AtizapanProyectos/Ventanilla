@@ -8,6 +8,7 @@
   <a class="dif-back" href="{% url 'inicio' %}">← Servicios del DIF</a>
   <header class="dif-hero"><p class="dif-kicker">Procuraduría Social</p><h1>{{ tramite.nombre }}</h1><p>Recuperamos tu información para que no tengas que repetirla.</p></header>
   <ol class="social-progress" aria-label="Etapas del trámite"><li aria-current="step"><span>1</span>Tus datos</li>{% if tramite.servicio_procuraduria != 'psicologia' %}<li><span>2</span>Documentos</li>{% endif %}<li><span>{% if tramite.servicio_procuraduria == 'psicologia' %}2{% else %}3{% endif %}</span>Tu cita</li></ol>
+  {% if tramite.servicio_procuraduria == 'socioeconomico' %}<p class="dif-card">Este estudio se solicita únicamente para becas, estancias infantiles o apoyos a hospitales. Los asuntos legales se gestionan mediante oficio del juzgado y no se solicitan por esta opción.</p>{% endif %}
   <section class="dif-card social-persona">
     <div><p class="dif-kicker">Persona atendida</p><h2>¿Para quién es la atención?</h2><p>Elige tu cuenta o registra a un beneficiario.</p></div>
     <form method="get" class="social-selector">

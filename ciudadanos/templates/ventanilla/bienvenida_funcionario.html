@@ -9,15 +9,15 @@
     <h1>Bienvenido a<br>DIF Digital.</h1>
     <p>Un espacio para atender, acompañar y servir.<br>Vamos a preparar tu cuenta.</p>
     <button type="button" class="welcome-primary" data-start>Comenzar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
-    <p class="welcome-note">Solo necesitamos saber cómo te llamas.</p>
+    <p class="welcome-note">{% if elegir_sede %}Solo necesitamos tu nombre y la sede donde trabajas.{% else %}Solo necesitamos saber cómo te llamas.{% endif %}</p>
   </section>
   <section data-welcome-form>
-    <h1 tabindex="-1">¿Cómo te llamas?</h1>
+    <h1 tabindex="-1">{% if elegir_sede %}Tu nombre y tu sede.{% else %}¿Cómo te llamas?{% endif %}</h1>
     <p>Tu nombre aparecerá en tu panel y en las atenciones que registres.</p>
     <form method="post" data-profile-form>
       {% csrf_token %}
       {% if formulario.errors %}<p role="alert" class="welcome-error">Revisa los campos indicados para continuar.</p>{% endif %}
-      {% for campo in formulario %}<div class="welcome-field"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+      {% for campo in formulario %}<div class="welcome-field"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% if campo.help_text %}<p id="{{ campo.auto_id }}_helptext" class="welcome-note">{{ campo.help_text }}</p>{% endif %}{{ campo.errors }}</div>{% endfor %}
       <button class="welcome-primary" type="submit">Guardar y entrar a mi panel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
       <p class="welcome-note">Esta presentación se completa una sola vez.</p>
     </form>

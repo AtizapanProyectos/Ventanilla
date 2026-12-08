@@ -524,6 +524,10 @@ def panel_funcionario(request):
         todas_las_solicitudes=todas_las_solicitudes.filter(tramite__in=permitidos)
         todas_las_citas=todas_las_citas.filter(tramite__in=permitidos)
     hoy = timezone.localdate()
+    from .sedes_socio import filtrar_solicitudes
+    ids_sede=filtrar_solicitudes(request.user,Solicitud.objects.all()).values('pk')
+    todas_las_solicitudes=filtrar_solicitudes(request.user,todas_las_solicitudes)
+    todas_las_citas=todas_las_citas.filter(~Q(tramite__servicio_procuraduria='socioeconomico')|Q(solicitud_id__in=ids_sede))
 
     citas_hoy = todas_las_citas.filter(fecha=hoy)
     citas_futuras = todas_las_citas.filter(fecha__gt=hoy)
