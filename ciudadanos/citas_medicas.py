@@ -64,7 +64,8 @@ def iniciar(request, tramite):
                 expediente.save()
 
             solicitud = Solicitud.objects.filter(
-                ciudadano=usuario, tramite=tramite, estado='Aprobado',
+                ciudadano=usuario, tramite=tramite,
+                estado__in=('Aprobado',) if tramite.es_cita_dental else ('Pendiente', 'Aprobado'),
             ).filter(cita__isnull=True).first()
             if solicitud is None:
                 ahora = timezone.localtime()
@@ -77,7 +78,8 @@ def iniciar(request, tramite):
                 if cita:
                     return redirect('ticket_cita_medica', cita.solicitud_id)
                 solicitud = Solicitud.objects.create(
-                    ciudadano=usuario, tramite=tramite, estado='Aprobado',
+                    ciudadano=usuario, tramite=tramite,
+                    estado='Aprobado' if tramite.es_cita_dental else 'Pendiente',
                     folio=f'TRAM-{uuid4().hex[:15].upper()}',
                 )
         return redirect('agendar_cita', solicitud.pk)
@@ -117,6 +119,8 @@ def calendario(tramite, ahora, horarios):
 
 
 def _reservar(solicitud, fecha, hora):
+    if not solicitud.tramite.es_cita_dental:
+        return False
     with transaction.atomic():
         # Un bloqueo por trámite serializa las reservas, incluso para fechas sin citas todavía.
         Tramite.objects.select_for_update().get(pk=solicitud.tramite_id)
@@ -158,6 +162,9 @@ def agendar(request, solicitud):
         return redirect('ticket_cita_medica', solicitud.pk)
     if not ExpedienteClinico.objects.filter(ciudadano=request.user).exists():
         return redirect('iniciar_tramite', solicitud.tramite_id)
+
+    if not solicitud.tramite.es_cita_dental:
+        return render(request, 'ventanilla/cita_medica_pendiente.html', {'solicitud': solicitud})
 
     error = ''
     if request.method == 'POST':

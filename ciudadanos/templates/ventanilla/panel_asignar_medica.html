@@ -1,0 +1,15 @@
+<article class="clinical-workspace clinical-assignment">
+  <header class="clinical-patient"><div class="clinical-patient-top"><h2>{{ solicitud.ciudadano.nombre }} {{ solicitud.ciudadano.apellidos }}</h2><span class="clinical-tag">{{ solicitud.folio }}</span></div><p class="clinical-reference">Asignación de cita médica presencial</p></header>
+  {% if guardada %}<p class="dif-cierre" role="status" data-medical-assigned="{{ solicitud.pk }}">Cita asignada: <strong>{{ cita.fecha|date:'d/m/Y' }} a las {{ cita.hora|time:'H:i' }}</strong>. El ciudadano ya puede consultar su ticket en Mis trámites.</p>{% endif %}
+  {% if cita %}<dl class="clinical-data"><div><dt>Fecha actual</dt><dd>{{ cita.fecha|date:'d/m/Y' }}</dd></div><div><dt>Hora</dt><dd>{{ cita.hora|time:'H:i' }}</dd></div><div><dt>Estado</dt><dd>{{ cita.get_estado_display }}</dd></div></dl>{% endif %}
+  {% if editable %}
+    <section class="clinical-capture"><h3>{% if cita %}Reprogramar atención{% else %}Asignar fecha y hora{% endif %}</h3><p>Ofrece al ciudadano un horario de lunes a viernes, entre 09:00 y 18:00. Los días bloqueados por gira no están disponibles.</p>
+      <form method="post" action="{% url 'asignar_cita_medica' solicitud.pk %}" data-clinical-form>
+        {% csrf_token %}{{ formulario.non_field_errors }}
+        <div class="dif-fields">{% for campo in formulario %}{% include 'ventanilla/clinical_field.html' %}{% endfor %}</div>
+        <div class="dif-actions"><a class="dif-secondary" href="{% url 'bloqueos_cita_medica' solicitud.tramite_id %}">Administrar días de gira</a><button class="btn-solid" type="submit">{% if cita %}Guardar nueva fecha{% else %}Asignar cita{% endif %}</button></div>
+      </form>
+    </section>
+  {% else %}<p class="clinical-empty">Esta cita es de consulta o ya está cerrada; no se puede modificar desde aquí.</p>{% endif %}
+  <details class="clinical-section"><summary>Días bloqueados por el equipo</summary><ul class="clinical-list">{% for bloqueo in bloqueos %}<li><div><strong>{{ bloqueo.desde|date:'d/m/Y' }} al {{ bloqueo.hasta|date:'d/m/Y' }}</strong><small>{{ bloqueo.motivo }}</small></div></li>{% empty %}<li class="clinical-empty">No hay días bloqueados. El responsable puede registrarlos desde Administrar días de gira.</li>{% endfor %}</ul></details>
+</article>

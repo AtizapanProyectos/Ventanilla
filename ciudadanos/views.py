@@ -543,6 +543,9 @@ def panel_funcionario(request):
         'citas_pasadas': citas_pasadas,
     }
     
+    from .agenda_medica import autorizado
+    contexto['tramites_medicos'] = [t for t in Tramite.objects.filter(es_cita_medica=True, es_cita_dental=False)
+                                    if autorizado(request.user, t)]
     return render(request, 'ventanilla/panel_funcionario.html', contexto)
 
 @user_passes_test(puede_abrir_panel, login_url='login_funcionario')
@@ -644,6 +647,8 @@ def agendar_cita(request, solicitud_id):
         return redirect('adulto_agenda', solicitud.pk)
     if solicitud.tramite.servicio_procuraduria:
         return redirect('social_agenda', solicitud_id)
+    if solicitud.tramite.es_cita_medica and not solicitud.tramite.es_cita_dental:
+        return citas_medicas.agendar(request, solicitud)
     
     # Bloqueo de seguridad: Si alguien intenta entrar a la URL pero no está aprobado, lo rebotamos
     if solicitud.estado != 'Aprobado':

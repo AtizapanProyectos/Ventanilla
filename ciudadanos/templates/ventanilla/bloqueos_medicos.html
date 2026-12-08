@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load static %}{% block content %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}"><link rel="stylesheet" href="{% static 'css/procuraduria.css' %}">
+<main class="dif-shell social-start">
+  <a class="dif-back" href="{% url 'panel_funcionario' %}">← Panel del funcionario</a>
+  <header class="dif-hero"><h1>Días de gira y recorridos</h1><p>{{ tramite.nombre }} · Tú decides qué fechas no tendrán atención presencial.</p></header>
+  {% if mensaje %}<p class="dif-card" role="status">{{ mensaje }}</p>{% endif %}
+  <div class="dif-layout"><section class="dif-card social-registration"><h2>Bloquear fechas</h2><p>Para bloquear un solo día, usa la misma fecha de inicio y fin. El bloqueo aplica únicamente a Citas Médicas.</p>
+    {% if puede_editar %}<form method="post">{% csrf_token %}{{ formulario.non_field_errors }}<div class="dif-fields">{% for campo in formulario %}{% include 'ventanilla/clinical_field.html' %}{% endfor %}</div><div class="dif-actions"><button class="btn-solid" name="accion" value="bloquear">Guardar bloqueo</button></div></form>{% else %}<p>Tu cuenta tiene acceso de consulta.</p>{% endif %}
+  </section><aside class="dif-card"><h2>Fechas bloqueadas</h2>{% for bloqueo in bloqueos %}<article class="social-documento"><h3>{{ bloqueo.desde|date:'d/m/Y' }} — {{ bloqueo.hasta|date:'d/m/Y' }}</h3><p>{{ bloqueo.motivo }}</p>{% if puede_retirar %}<form method="post">{% csrf_token %}<input type="hidden" name="bloqueo" value="{{ bloqueo.pk }}"><button class="dif-secondary" name="accion" value="retirar">Retirar bloqueo</button></form>{% endif %}</article>{% empty %}<p>No hay bloqueos activos. Registra aquí las fechas que determine el equipo.</p>{% endfor %}</aside></div>
+  {% if afectadas %}<section class="dif-card" style="margin-top:24px"><h2>Citas que requieren revisión</h2><p>Estas citas ya estaban programadas en un día bloqueado. Se conservan hasta que decidas su nueva fecha.</p>{% for cita in afectadas %}<p>{{ cita.fecha|date:'d/m/Y' }} · {{ cita.hora|time:'H:i' }} · {{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }} · {{ cita.folio_cita }}</p>{% endfor %}<a class="dif-secondary" href="{% url 'panel_funcionario' %}">Reprogramar desde el panel</a></section>{% endif %}
+</main>{% endblock %}

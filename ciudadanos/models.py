@@ -354,6 +354,42 @@ class HorarioProveedor(models.Model):
             raise ValidationError('Revisa las horas de inicio y fin y la duración.')
 
 
+class HorarioConsultaMedica(models.Model):
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='horarios_consulta')
+    dia = models.PositiveSmallIntegerField(choices=HorarioDireccion.DIAS_SEMANA[:5])
+    inicio = models.TimeField(default='09:00')
+    fin = models.TimeField(default='18:00')
+    duracion = models.PositiveSmallIntegerField('duración en minutos', default=30)
+
+    class Meta:
+        ordering = ('dia', 'inicio')
+        verbose_name_plural = 'horarios de consulta médica presencial'
+        constraints = [models.UniqueConstraint(fields=('tramite', 'dia'), name='horario_consulta_dia_unico')]
+
+    def clean(self):
+        if self.tramite_id and (not self.tramite.es_cita_medica or self.tramite.es_cita_dental):
+            raise ValidationError('Selecciona Cita Médica, no Cita Dental.')
+        if self.inicio and self.fin and (self.inicio >= self.fin or not self.duracion):
+            raise ValidationError('Revisa las horas de atención y la duración.')
+
+
+class BloqueoConsultaMedica(models.Model):
+    tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='bloqueos_consulta')
+    desde = models.DateField()
+    hasta = models.DateField()
+    motivo = models.CharField(max_length=200, default='Recorrido o gira a periféricos')
+
+    class Meta:
+        ordering = ('desde', 'pk')
+        verbose_name_plural = 'bloqueos de consulta médica por giras'
+
+    def clean(self):
+        if self.tramite_id and (not self.tramite.es_cita_medica or self.tramite.es_cita_dental):
+            raise ValidationError('Este bloqueo corresponde exclusivamente a Citas Médicas.')
+        if self.desde and self.hasta and self.hasta < self.desde:
+            raise ValidationError('La fecha final debe ser igual o posterior a la inicial.')
+
+
 class TurnoMedico(models.Model):
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, related_name='turnos_medicos')
     dia_semana = models.PositiveSmallIntegerField('día', choices=[(0, 'Lunes'), (1, 'Martes')])

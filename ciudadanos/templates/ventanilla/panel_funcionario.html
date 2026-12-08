@@ -141,6 +141,7 @@
     </div>
 
     {% if perms.ciudadanos.atender_comunitario %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'cdc_asistencia' %}">Ver lista de asistencia · Centros de Desarrollo Comunitario</a></p>{% endif %}
+    {% for tramite_medico in tramites_medicos %}<p style="margin-bottom:20px"><a class="back-link" href="{% url 'bloqueos_cita_medica' tramite_medico.pk %}">Citas Médicas · Administrar días de gira</a></p>{% endfor %}
     <!-- SECCIÓN 1: AGENDA DE VENTANILLA -->
     <div class="section-box">
         <h2 class="section-title">Agenda de Ventanilla</h2>
@@ -263,6 +264,10 @@
                                   <a href="{% url 'social_revisar' sol.pk %}" class="btn-revisar">Validar documentos</a>
                                 {% endif %}
                             {% elif sol.tramite.es_cita_medica %}
+                                {% if not sol.tramite.es_cita_dental %}
+                                    <a href="{% url 'asignar_cita_medica' sol.pk %}" class="btn-revisar" data-clinical-modal>{% if sol.cita_agendada %}Revisar asignación{% else %}Asignar cita{% endif %}</a>
+                                    <a href="{% url 'bloqueos_cita_medica' sol.tramite_id %}" class="btn-revisar">Días de gira</a>
+                                {% endif %}
                                 {% if sol.cita_agendada %}
                                     <a href="{% url 'panel_cita_medica' sol.cita_agendada.pk %}" class="btn-revisar" data-clinical-modal>Ver cita</a>
                                 {% endif %}

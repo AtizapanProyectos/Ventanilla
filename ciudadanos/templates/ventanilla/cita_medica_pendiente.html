@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load static %}{% block content %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}">
+<main class="dif-shell">
+  <a class="dif-back" href="{% url 'mis_tramites' %}">← Mis trámites</a>
+  <section class="dif-card">
+    <div class="dif-ticket-logos"><img src="{% static 'assets/Ati.png' %}" alt="Ayuntamiento de Atizapán"><img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF"></div>
+    <h1>Tu solicitud médica está recibida</h1>
+    <p>El personal administrativo asignará el día y la hora de tu atención. No necesitas elegir un horario.</p>
+    <dl class="social-datos"><dt>Folio</dt><dd>{{ solicitud.folio }}</dd><dt>Paciente</dt><dd>{{ solicitud.ciudadano.nombre }} {{ solicitud.ciudadano.apellidos }}</dd><dt>Estado</dt><dd>Pendiente de asignación</dd></dl>
+    <p>La atención presencial es de lunes a viernes, de 09:00 a 18:00, excepto los días de giras o recorridos del equipo.</p>
+    <p>Cuando se asigne tu cita, aquí encontrarás su fecha, hora y ticket. También puedes consultarlo desde Mis trámites.</p>
+    <div class="dif-actions"><a class="dif-secondary" href="{% url 'mis_tramites' %}">Volver a Mis trámites</a><a class="btn-solid" href="{% url 'agendar_cita' solicitud.pk %}">Consultar asignación</a></div>
+  </section>
+</main>{% endblock %}

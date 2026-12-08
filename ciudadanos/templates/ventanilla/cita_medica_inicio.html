@@ -15,10 +15,10 @@
       {% csrf_token %}
       {% if recurrente %}
         <h2>Tu expediente está listo</h2>
-        <p>Ya tienes un expediente clínico. Continúa para reservar tu cita.</p>
+        <p>Ya tienes un expediente clínico. {% if tramite.es_cita_dental %}Continúa para reservar tu cita.{% else %}Envía tu solicitud; el personal asignará la fecha y la hora.{% endif %}</p>
       {% else %}
         <h2>Ficha clínica de primera vez</h2>
-        <p>Completa tus datos de identificación y contacto para continuar a los horarios.</p>
+        <p>Completa tus datos de identificación y contacto. {% if tramite.es_cita_dental %}Después podrás elegir un horario.{% else %}El personal administrativo asignará tu cita.{% endif %}</p>
         <ol class="dif-steps" aria-label="Fases del formulario">
           {% for titulo, campos in ficha.pasos %}<li data-step><span>{{ forloop.counter }}</span>{{ titulo }}</li>{% endfor %}
         </ol>
@@ -43,7 +43,7 @@
       <div class="dif-actions">
         <button class="dif-secondary" type="button" data-prev hidden>Anterior</button>
         <button class="btn-solid" type="button" data-next hidden>Continuar</button>
-        <button class="btn-solid" type="submit" data-submit>Continuar a horarios</button>
+        <button class="btn-solid" type="submit" data-submit>{% if tramite.es_cita_dental %}Continuar a horarios{% else %}Enviar solicitud médica{% endif %}</button>
       </div>
     </form>
     <aside class="dif-card dif-summary">

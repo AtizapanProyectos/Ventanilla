@@ -35,7 +35,7 @@ class ConsultaForm(forms.ModelForm):
         model = ConsultaClinica
         fields = (
             'padecimiento_actual', 'diagnostico', 'acciones_linea_vida', 'pronostico',
-            'indicaciones_especiales', 'tratamiento', 'medico', 'cedula_profesional',
+            'indicaciones_especiales', 'tratamiento', 'medico',
             'interrogatorio', 'signos_vitales', 'habitus_exterior', 'exploracion_regiones',
             'peso_kg', 'talla_m', 'tension_arterial', 'frecuencia_cardiaca', 'frecuencia_respiratoria',
             'temperatura_c', 'saturacion_oxigeno', 'glucosa_mg_dl',
@@ -149,7 +149,7 @@ def cita_detalle(request, pk):
             formulario = ConsultaForm(datos, instance=consulta, expediente=expediente)
         if consulta is None and not dental:
             medico = f'{request.user.nombre} {request.user.apellidos}'.strip()
-            for campo, valor in (('medico', medico), ('cedula_profesional', request.user.cedula_profesional)):
+            for campo, valor in (('medico', medico),):
                 if valor:
                     formulario.initial[campo] = valor
                     formulario.fields[campo].disabled = True
@@ -170,6 +170,7 @@ def cita_detalle(request, pk):
                 else:
                     consulta = formulario.save(commit=False)
                     consulta.cita = cita
+                    consulta.cedula_profesional = ''
                     consulta.save()
                     antecedentes = [
                         campo for campo in ExpedienteClinico.CAMPOS_ANTECEDENTES if campo in request.POST
@@ -190,7 +191,7 @@ def cita_detalle(request, pk):
                 puede_capturar = False
     campos = []
     if puede_capturar:
-        campos = formulario.campos_identificacion if dental else list(formulario)[:8]
+        campos = formulario.campos_identificacion if dental else list(formulario)[:7]
     return render(request, 'ventanilla/panel_cita_medica.html', {
         'cita': cita, 'expediente': expediente, 'formulario': formulario,
         'campos_principales': campos,

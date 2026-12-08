@@ -136,6 +136,8 @@
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         {% if sol.estado == 'Pendiente' or sol.estado == 'En proceso' %}
                             <span class="status-pill status-yellow">En Revisión</span>
+                        {% elif sol.tramite.es_cita_medica and not sol.tramite.es_cita_dental %}
+                            {% if sol.cita_agendada %}<p>Cita {{ sol.cita_agendada.get_estado_display|lower }} · {{ sol.cita_agendada.fecha|date:'d/m/Y' }} · {{ sol.cita_agendada.hora|time:'H:i' }}</p><a class="btn-action" href="{% url 'ticket_cita_medica' sol.pk %}">Ver ticket</a>{% else %}<p>El personal asignará tu fecha y hora de atención.</p><a class="btn-action" href="{% url 'agendar_cita' sol.pk %}">Consultar asignación</a>{% endif %}
                         {% elif sol.estado == 'Aprobado' %}
                             <span class="status-pill status-green">Aprobado</span>
                         {% elif sol.estado == 'Rechazado' %}

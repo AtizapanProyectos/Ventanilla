@@ -105,6 +105,7 @@
 #clinical-dialog .clinical-loading{padding:48px 32px;color:var(--text2);font-size:.9rem;text-align:center}
 #clinical-dialog .clinical-loading::before{content:'';display:block;width:28px;height:28px;border:2px solid var(--p100);border-top-color:var(--p600);border-radius:50%;margin:0 auto 16px;animation:clinical-loading .8s linear infinite}
 #clinical-dialog [data-modal-error]{margin:24px}
+#clinical-dialog .clinical-assignment .dif-field:has(textarea){grid-column:1/-1}
 @keyframes clinical-loading{to{transform:rotate(360deg)}}
 @media(max-width:720px){
   #clinical-dialog{width:calc(100% - 20px);max-height:94dvh}

@@ -41,6 +41,13 @@ def generar_historia(expediente, consulta):
     def superponer(pagina, campos):
         buffer = BytesIO()
         capa = canvas.Canvas(buffer, pagesize=(612, 792))
+        if pagina == 1:
+            # Replace the source form's printed credential caption, preserving its table borders.
+            capa.setFillColorRGB(1, 1, 1)
+            capa.rect(195, 54, 265, 13, fill=1, stroke=0)
+            capa.setFillColorRGB(.12, .14, .23)
+            capa.setFont('Helvetica', 7)
+            capa.drawCentredString(326, 58, 'Nombre completo del médico que elaboró.')
         capa.setFillColorRGB(.12, .14, .23)
         for etiqueta, valor, x, y, ancho, filas in campos:
             if valor is None or valor == '':
@@ -120,7 +127,7 @@ def generar_historia(expediente, consulta):
         ('Resolución', consulta.pronostico, 35, 883, 725, 1),
         ('Guía de referencia', consulta.guia_clinica, 278, 905, 482, 1),
         ('Acciones realizadas', consulta.acciones_linea_vida, 278, 931, 482, 1),
-        ('Médico y cédula', f'{consulta.medico} · {consulta.cedula_profesional}', 265, 969, 420, 1),
+        ('Nombre del médico', consulta.medico, 265, 969, 420, 1),
     ])
 
     anexo = BytesIO()

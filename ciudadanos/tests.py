@@ -183,6 +183,9 @@ class CitasMedicasTests(TestCase):
             nombre='Cita Médica', direccion=direccion, tiempo='30 min',
             costo='Según catálogo', modalidad='Presencial', es_cita_medica=True,
         )
+        from .models import HorarioConsultaMedica
+        for dia in range(5):
+            HorarioConsultaMedica.objects.create(tramite=cls.tramite, dia=dia)
         TurnoMedico.objects.create(tramite=cls.tramite, dia_semana=0, hora=time(12, 30))
 
     ficha = {
@@ -199,6 +202,14 @@ class CitasMedicasTests(TestCase):
         reloj = patch('ciudadanos.citas_medicas.timezone.localtime', return_value=self.inicio_fecha)
         reloj.start()
         self.addCleanup(reloj.stop)
+
+    def asignar_medica(self, solicitud):
+        personal = Client()
+        personal.force_login(self.admin)
+        respuesta = personal.post(reverse('asignar_cita_medica', args=[solicitud.pk]),
+            {'fecha':'2026-11-09', 'hora':'12:30:00'})
+        self.assertContains(respuesta, 'Cita asignada')
+        return Cita.objects.get(solicitud=solicitud)
 
     def test_primera_cita_ticket_y_cita_recurrente(self):
         self.assertContains(self.client.get(self.inicio), 'Ficha clínica de primera vez')
@@ -217,8 +228,10 @@ class CitasMedicasTests(TestCase):
         agenda = reverse('agendar_cita', args=[solicitud.pk])
         ticket = reverse('ticket_cita_medica', args=[solicitud.pk])
         self.assertRedirects(primera, agenda)
-        self.assertContains(self.client.get(agenda), self.turno)
-        self.assertRedirects(self.client.post(agenda, {'turno': self.turno}), ticket)
+        self.assertContains(self.client.get(agenda), 'Pendiente de asignación')
+        self.assertContains(self.client.post(agenda, {'turno': self.turno}), 'Pendiente de asignación')
+        self.assertFalse(Cita.objects.filter(solicitud=solicitud).exists())
+        self.asignar_medica(solicitud)
         self.assertRedirects(self.client.post(agenda, {'turno': self.turno}), ticket)
         cita = Cita.objects.get(solicitud=solicitud)
         self.assertContains(self.client.get(ticket), cita.folio_cita)
@@ -277,17 +290,16 @@ class CitasMedicasTests(TestCase):
         self.client.post(self.inicio, self.ficha)
         agenda = reverse('agendar_cita', args=[Solicitud.objects.get(ciudadano=self.ciudadano).pk])
         respuesta = self.client.get(agenda)
-        self.assertContains(respuesta, self.turno)
-        self.assertContains(respuesta, 'Ocupado')
+        self.assertContains(respuesta, 'Pendiente de asignación')
         for turno in (self.turno, '2026-11-09|09:00:00', '2026-11-09|14:00:00', '2026-11-10|12:30:00'):
-            self.assertContains(self.client.post(agenda, {'turno': turno}), 'ya no está disponible')
+            self.assertContains(self.client.post(agenda, {'turno': turno}), 'Pendiente de asignación')
         self.assertFalse(Cita.objects.filter(ciudadano=self.ciudadano).exists())
 
     def test_panel_y_archivo_clinico_privado(self):
         self.client.post(self.inicio, self.ficha)
         expediente = ExpedienteClinico.objects.get()
         solicitud = Solicitud.objects.get()
-        self.client.post(reverse('agendar_cita', args=[solicitud.pk]), {'turno': self.turno})
+        self.asignar_medica(solicitud)
         ticket = reverse('ticket_cita_medica', args=[solicitud.pk])
         expediente_url = reverse('admin:ciudadanos_expedienteclinico_change', args=[expediente.pk])
         cita_url = reverse('admin:ciudadanos_cita_change', args=[Cita.objects.get().pk])
@@ -296,7 +308,7 @@ class CitasMedicasTests(TestCase):
 
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse('panel_funcionario')), 'Ver expediente')
-        self.assertContains(self.client.get(cita_url), 'Cédula profesional')
+        self.assertNotContains(self.client.get(cita_url), 'name="consulta_clinica-0-cedula_profesional"')
         respuesta = self.client.post(cita_url, {
             'estado': 'Atendida',
             'fecha': Cita.objects.get().fecha.isoformat(), 'hora': Cita.objects.get().hora.isoformat(),
@@ -332,7 +344,7 @@ class CitasMedicasTests(TestCase):
         expediente.antecedentes_patologicos = 'Antecedente anterior'
         expediente.save(update_fields=['antecedentes_patologicos'])
         solicitud = Solicitud.objects.get()
-        self.client.post(reverse('agendar_cita', args=[solicitud.pk]), {'turno': self.turno})
+        self.asignar_medica(solicitud)
         cita = Cita.objects.get()
         detalle = reverse('panel_cita_medica', args=[cita.pk])
         historia = reverse('panel_expediente_clinico', args=[expediente.pk])
@@ -351,7 +363,7 @@ class CitasMedicasTests(TestCase):
         self.client.force_login(self.staff)
         self.assertContains(self.client.get(reverse('panel_funcionario')), 'data-clinical-modal')
         self.assertContains(self.client.get(detalle), 'Motivo de atención', count=1)
-        self.assertContains(self.client.get(detalle), 'value="7654321"')
+        self.assertNotContains(self.client.get(detalle), 'name="cedula_profesional"')
         self.assertContains(self.client.get(detalle), 'Antecedente anterior')
         self.assertContains(self.client.post(detalle, {}), 'Revisa los campos marcados')
         captura = {
@@ -376,7 +388,7 @@ class CitasMedicasTests(TestCase):
         self.assertEqual(expediente.antecedentes_patologicos, 'Antecedente anterior')
         self.assertEqual(documento.generado_por, self.staff)
         self.assertEqual(documento.consulta.medico, 'Médico de prueba')
-        self.assertEqual(documento.consulta.cedula_profesional, '7654321')
+        self.assertEqual(documento.consulta.cedula_profesional, '')
         self.assertContains(self.client.get(historia), documento.nombre)
         pdf = PdfReader(BytesIO(documento.contenido))
         self.assertEqual(len(pdf.pages), 3)

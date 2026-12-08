@@ -121,6 +121,8 @@ if (dialogoClinico && typeof dialogoClinico.showModal === 'function') {
     cerrar.addEventListener('click', () => dialogoClinico.close());
     dialogoClinico.addEventListener('close', () => {
         solicitud?.abort();
+        const asignada = cuerpo.querySelector('[data-medical-assigned]');
         cuerpo.replaceChildren();
+        if (asignada) window.location.reload();
     });
 }
