@@ -9,7 +9,7 @@ from .asignaciones import AsignacionesBackend
  'staticfiles':{'BACKEND':'django.contrib.staticfiles.storage.StaticFilesStorage'}})
 class AccionesFuncionarioTests(TestCase):
     def setUp(self):
-        self.user=Ciudadano.objects.create_user('ACCIONESQA','acciones@example.invalid',is_active=True,is_staff=True)
+        self.user=Ciudadano.objects.create_user('ACCIONESQA','acciones@example.invalid',is_active=True,is_staff=True, bienvenida_completada=True)
         self.owner=Ciudadano.objects.create_user('DUEÑOQA','dueno@example.invalid',is_active=True)
         self.tramite=Tramite.objects.get(es_centro_comunitario=True)
         self.asignacion=AsignacionFuncionario.objects.create(usuario=self.user,tramite=self.tramite)

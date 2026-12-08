@@ -53,7 +53,7 @@ class RegistroTests(TestCase):
 
     def test_admin_exige_que_la_cuenta_staff_este_activa(self):
         usuario = Ciudadano.objects.create_user(
-            'STAFF2', 'staff2@example.com', 'Prueba-123', is_staff=True,
+            'STAFF2', 'staff2@example.com', 'Prueba-123', is_staff=True, bienvenida_completada=True,
         )
         admin_login = reverse('admin:login')
         credenciales = {'username': usuario.pk, 'password': 'Prueba-123', 'next': reverse('admin:index')}
@@ -66,7 +66,7 @@ class RegistroTests(TestCase):
     def test_contrasena_cambiada_en_admin_funciona_con_curp_pegada(self):
         staff = Ciudadano.objects.create_user(
             'XEXX010101HNEXXXA4', 'clinica@example.com', 'Anterior-807!',
-            is_staff=True, is_active=True,
+            is_staff=True, bienvenida_completada=True, is_active=True,
         )
         staff.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='ciudadanos', codename__in=('view_cita', 'view_expedienteclinico'),
@@ -107,7 +107,7 @@ class ServicioSocialTests(TestCase):
         )
         aspirante = Ciudadano.objects.create_user('ASPIRANTEQA', 'aspirante@example.com', is_active=True)
         revisor = Ciudadano.objects.create_user(
-            'REVISORQA', 'revisor@example.com', is_active=True, is_staff=True,
+            'REVISORQA', 'revisor@example.com', is_active=True, is_staff=True, bienvenida_completada=True,
         )
         revisor.user_permissions.add(Permission.objects.get(codename='validar_servicio_social'))
         inicio = reverse('iniciar_tramite', args=[tramite.pk])
@@ -176,7 +176,7 @@ class CitasMedicasTests(TestCase):
         cls.otro = Ciudadano.objects.create_user('PACIENTE2', 'paciente2@example.com', is_active=True)
         cls.admin = Ciudadano.objects.create_superuser('CLINICA1', 'clinica1@example.com')
         cls.staff = Ciudadano.objects.create_user(
-            'STAFF1', 'staff1@example.com', is_staff=True, is_active=True,
+            'STAFF1', 'staff1@example.com', is_staff=True, bienvenida_completada=True, is_active=True,
         )
         direccion = Direccion.objects.create(nombre='DIF')
         cls.tramite = Tramite.objects.create(
@@ -452,7 +452,7 @@ class ProveedoresTests(TestCase):
         )
         self.otro = Ciudadano.objects.create_user('OTROPROVQA', 'otroprov@example.com', is_active=True)
         self.revisor = Ciudadano.objects.create_user(
-            'ADMINPROVQA', 'adminprov@example.com', is_active=True, is_staff=True,
+            'ADMINPROVQA', 'adminprov@example.com', is_active=True, is_staff=True, bienvenida_completada=True,
         )
         self.revisor.user_permissions.add(Permission.objects.get(codename='validar_proveedores'))
         self.client.force_login(self.usuario)
@@ -819,6 +819,7 @@ class ProcuraduriaTests(TestCase):
         atender = reverse('social_atender', args=[primera.cita.pk])
         self.assertEqual(self.client.get(atender).status_code, 403)
         self.otro.is_staff = True
+        self.otro.bienvenida_completada = True
         self.otro.save()
         self.otro.user_permissions.add(Permission.objects.get(codename='atender_socioeconomico'))
         self.client.force_login(self.otro)

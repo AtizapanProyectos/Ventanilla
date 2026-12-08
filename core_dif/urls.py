@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path
 from django.contrib.auth import views as auth_views
+from ciudadanos import bienvenida
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 
 from django.conf import settings
@@ -37,6 +38,7 @@ urlpatterns = [
     path('tramite/<int:tramite_id>/iniciar/', views.iniciar_tramite, name='iniciar_tramite'),
     path('mis-tramites/', views.mis_tramites, name='mis_tramites'),
     path('funcionario/login/', views.login_funcionario, name='login_funcionario'),
+    path('funcionario/bienvenida/', bienvenida.iniciar, name='bienvenida_funcionario'),
     path('funcionario/panel/', views.panel_funcionario, name='panel_funcionario'),
     path('funcionario/revisar/<int:solicitud_id>/', views.revisar_solicitud, name='revisar_solicitud'),
     path('funcionario/cita/<int:pk>/', panel_clinico.cita_detalle, name='panel_cita_medica'),

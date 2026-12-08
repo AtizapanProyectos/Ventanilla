@@ -32,7 +32,7 @@ class CiudadanoAdmin(UserAdmin):
         ('Domicilio', {
             'fields': ('cp', 'colonia', 'calle', 'numero', 'numero_interior', 'municipio', 'estado_domicilio', 'mz_lt')
         }),
-        ('Datos profesionales', {'fields': ('cedula_profesional',)}),
+        ('Datos profesionales', {'fields': ('cedula_profesional', 'bienvenida_completada')}),
         ('Datos del proveedor', {'fields': ('tipo_persona', 'rfc', 'razon_social', 'tiene_representante')}),
         ('Permisos', {
             'description': 'Para entrar a Django Admin, la cuenta debe estar activa y marcada como staff.',

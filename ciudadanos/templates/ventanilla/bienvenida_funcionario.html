@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bienvenida · DIF Digital</title><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'css/bienvenida-funcionario.css' %}"><script defer src="{% static 'js/bienvenida-funcionario.js' %}"></script></head>
+<body>
+<header class="welcome-brand"><img src="{% static 'assets/Ati.png' %}" alt="Ayuntamiento de Atizapán de Zaragoza"><span>DIF Digital</span><img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF"></header>
+<main class="welcome-flow">
+  <section data-welcome-intro hidden>
+
+    <h1>Bienvenido a<br>DIF Digital.</h1>
+    <p>Un espacio para atender, acompañar y servir.<br>Vamos a preparar tu cuenta.</p>
+    <button type="button" class="welcome-primary" data-start>Comenzar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+    <p class="welcome-note">Solo necesitamos saber cómo te llamas.</p>
+  </section>
+  <section data-welcome-form>
+    <h1 tabindex="-1">¿Cómo te llamas?</h1>
+    <p>Tu nombre aparecerá en tu panel y en las atenciones que registres.</p>
+    <form method="post" data-profile-form>
+      {% csrf_token %}
+      {% if formulario.errors %}<p role="alert" class="welcome-error">Revisa los campos indicados para continuar.</p>{% endif %}
+      {% for campo in formulario %}<div class="welcome-field"><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+      <button class="welcome-primary" type="submit">Guardar y entrar a mi panel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+      <p class="welcome-note">Esta presentación se completa una sola vez.</p>
+    </form>
+  </section>
+</main>
+<footer><span>Al servicio de las familias de Atizapán.</span><a href="{% url 'cerrar_sesion' %}">Cerrar sesión</a></footer>
+</body></html>

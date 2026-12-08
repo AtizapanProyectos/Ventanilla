@@ -45,6 +45,7 @@ class Ciudadano(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
     nombre = models.CharField(max_length=150)
     apellidos = models.CharField(max_length=150)
+    bienvenida_completada = models.BooleanField('bienvenida de funcionario completada', default=False)
     cedula_profesional = models.CharField('cédula profesional', max_length=30, blank=True)
     tipo_persona = models.CharField(max_length=6, choices=TIPOS_PERSONA, blank=True)
     rfc = models.CharField('RFC del proveedor', max_length=13, blank=True)

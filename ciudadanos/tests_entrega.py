@@ -10,7 +10,7 @@ from .agenda_comunitaria import personal_juridico
  'staticfiles':{'BACKEND':'django.contrib.staticfiles.storage.StaticFilesStorage'}})
 class EntregaDiciembreTests(TestCase):
     def setUp(self):
-        self.staff=Ciudadano.objects.create_user('ASIGNADO','qa@example.com',is_active=True,is_staff=True)
+        self.staff=Ciudadano.objects.create_user('ASIGNADO','qa@example.com',is_active=True,is_staff=True, bienvenida_completada=True)
         self.owner=Ciudadano.objects.create_user('TITULAR','titular@example.com',is_active=True)
         self.alta=Tramite.objects.get(servicio_estancia='inscripcion')
         self.cita=Tramite.objects.get(servicio_estancia='cita')

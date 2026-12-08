@@ -17,7 +17,7 @@ class CentrosComunitariosTests(TestCase):
     def setUp(self):
         self.user=Ciudadano.objects.create_user('CDCQA','cdc@example.com',nombre='Persona',apellidos='de prueba',is_active=True)
         self.otro=Ciudadano.objects.create_user('CDCOTRO','otro@example.com',is_active=True)
-        self.staff=Ciudadano.objects.create_user('CDCSTAFF','staff@example.com',is_active=True,is_staff=True)
+        self.staff=Ciudadano.objects.create_user('CDCSTAFF','staff@example.com',is_active=True,is_staff=True, bienvenida_completada=True)
         self.staff.groups.add(Group.objects.get(name='Centros de Desarrollo Comunitario'))
         self.tramite=Tramite.objects.get(es_centro_comunitario=True)
         self.horario=HorarioComunitario.objects.get(actividad__nombre='Manualidades',dia=0)
