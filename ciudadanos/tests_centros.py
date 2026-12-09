@@ -101,3 +101,43 @@ class CentrosComunitariosTests(TestCase):
         with self.assertRaises(ValidationError):horario.full_clean()
         horario.fin=time(11);horario.cupo=15
         with self.assertRaises(ValidationError):horario.full_clean()
+
+    def test_observaciones_internas_y_notas_despues_de_inasistencia(self):
+        self.reservar();reserva=ReservaComunitaria.objects.get();url=reverse('cdc_detalle',args=[reserva.solicitud_id])
+        self.client.force_login(self.staff)
+        self.assertRedirects(self.client.post(url,{'accion':'nota','comentario':'Pago pendiente del mes'}),url)
+        self.assertRedirects(self.client.post(url,{'accion':'ausente'}),url)
+        self.assertRedirects(self.client.post(url,{'accion':'nota','comentario':'Seguimiento después de la inasistencia'}),url)
+        self.assertEqual(reserva.notas.count(),3)
+        self.assertContains(self.client.get(url),'Pago pendiente del mes')
+        reserva.solicitud.cita.refresh_from_db();self.assertEqual(reserva.solicitud.cita.estado,'No asistió')
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get(url),'Pago pendiente del mes')
+        self.assertNotContains(self.client.get(url),'Observaciones administrativas internas')
+        self.assertEqual(self.client.post(url,{'accion':'nota','comentario':'No autorizado'}).status_code,403)
+
+    def test_consulta_global_y_filtros_por_sede_y_actividad(self):
+        from .models import SedeSocial,AsignacionFuncionario
+        self.reservar()
+        otra=ActividadComunitaria.objects.create(nombre='Actividad en otra sede')
+        sede=SedeSocial.objects.create(nombre='Otra sede CDC de prueba')
+        h=HorarioComunitario.objects.create(actividad=otra,sede=sede,dia=0,inicio=time(14),fin=time(15),cupo=10)
+        self.client.force_login(self.otro)
+        self.reservar(actividad=otra.pk,horario_fecha=f'{h.pk}|{self.fecha.isoformat()}')
+        AsignacionFuncionario.objects.create(usuario=self.staff,tramite=self.tramite,todas_las_sedes=True)
+        self.client.force_login(self.staff)
+        url=reverse('cdc_asistencia')
+        r=self.client.get(url);self.assertEqual(r.context['reservas'].count(),2)
+        self.assertContains(r,'Imprimir lista de asistencia')
+        self.assertEqual(self.client.get(url,{'sede':sede.pk}).context['reservas'].count(),1)
+        self.assertEqual(self.client.get(url,{'actividad':otra.pk}).context['reservas'].count(),1)
+        self.assertContains(r,'captúrala después desde una conexión central')
+
+    def test_permiso_capturar_notas_es_revocable(self):
+        from .models import AsignacionFuncionario
+        self.reservar();reserva=ReservaComunitaria.objects.get();url=reverse('cdc_detalle',args=[reserva.solicitud_id])
+        AsignacionFuncionario.objects.create(usuario=self.staff,tramite=self.tramite,puede_capturar=False)
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get(url),'Guardar observación')
+        self.assertEqual(self.client.post(url,{'accion':'nota','comentario':'No autorizado'}).status_code,403)
+        self.assertFalse(reserva.notas.exists())

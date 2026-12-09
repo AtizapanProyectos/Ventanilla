@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, time
 from uuid import uuid4
 
 from django.contrib.auth.decorators import login_required
+from django import forms
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
@@ -13,13 +14,24 @@ from django.views.decorators.cache import never_cache
 
 from .agenda_comunitaria import bloqueado
 from .models import (ActividadComunitaria, Cita, Ciudadano, HorarioComunitario,
-                     PersonaSocial, ReservaComunitaria, Solicitud, Tramite, SedeSocial)
+                     PersonaSocial, ReservaComunitaria, Solicitud, Tramite, SedeSocial,NotaComunitaria)
 
 CERRADOS = ('Cancelada', 'Reprogramada')
 
 
 def personal(user):
     return user.is_authenticated and user.is_active and user.is_staff and user.has_perm('ciudadanos.atender_comunitario')
+
+
+def accion_permitida(user,tramite,bandera):
+    from .asignaciones import permite,restringido
+    return personal(user) and permite(user,tramite.pk) and (user.is_superuser or not restringido(user) or
+        user.asignaciones_operativas.filter(Q(tramite=tramite)|Q(area_id=tramite.direccion_id),activa=True,puede_consultar=True,**{bandera:True}).exists())
+
+
+class NotaForm(forms.Form):
+    comentario=forms.CharField(label='Observación administrativa',max_length=2000,
+        help_text='Por ejemplo: pago pendiente o una situación de seguimiento. Esta nota es interna y no aparece en el comprobante del ciudadano.',widget=forms.Textarea(attrs={'rows':3}))
 
 
 def reservas_horario(horario, fecha):
@@ -114,8 +126,16 @@ def detalle(request,pk):
         raise Http404
     cita=get_object_or_404(Cita,solicitud=reserva.solicitud)
     error=''
+    puede_notas=accion_permitida(request.user,reserva.solicitud.tramite,'puede_capturar') if es_personal else False
+    nota_form=NotaForm(request.POST if request.method=='POST' and request.POST.get('accion')=='nota' else None)
     if request.method=='POST':
         accion=request.POST.get('accion')
+        if accion=='nota':
+            if not puede_notas:raise PermissionDenied
+            if nota_form.is_valid():
+                NotaComunitaria.objects.create(reserva=reserva,funcionario=request.user,comentario=nota_form.cleaned_data['comentario'])
+                return redirect('cdc_detalle',pk)
+            return render(request,'ventanilla/cdc_detalle.html',{'reserva':reserva,'solicitud':reserva.solicitud,'cita':cita,'es_personal':es_personal,'puede_notas':puede_notas,'nota_form':nota_form,'error':'Revisa la observación administrativa.'})
         if not es_personal and accion!='cancelar':
             raise PermissionDenied
         estados={'confirmar':'Programada','asistio':'Atendida','ausente':'No asistió','cancelar':'Cancelada'}
@@ -134,11 +154,13 @@ def detalle(request,pk):
                     cita.funcionario=request.user
                 cita.save(update_fields=['estado','funcionario'])
                 reserva.save(update_fields=['actualizado'])
+                if es_personal:
+                    NotaComunitaria.objects.create(reserva=reserva,funcionario=request.user,comentario=f'Estado registrado: {"Asistió" if cita.estado=="Atendida" else cita.estado}.')
                 if es_personal and request.POST.get('lista')=='1':
                     return redirect(f'{reverse("cdc_asistencia")}?fecha={cita.fecha.isoformat()}')
                 return redirect('cdc_detalle',pk)
     return render(request,'ventanilla/cdc_detalle.html',{'reserva':reserva,'solicitud':reserva.solicitud,'cita':cita,
-        'es_personal':es_personal,'error':error})
+        'es_personal':es_personal,'error':error,'puede_notas':puede_notas,'nota_form':nota_form})
 
 
 @login_required(login_url='login_funcionario')
@@ -154,6 +176,11 @@ def asistencia(request):
     from .asignaciones import restringido, tramites_usuario
     if restringido(request.user):
         reservas=reservas.filter(solicitud__tramite__in=tramites_usuario(request.user))
+    sede_id=request.GET.get('sede','');actividad_id=request.GET.get('actividad','')
+    if sede_id.isdecimal():reservas=reservas.filter(horario__sede_id=sede_id)
+    if actividad_id.isdecimal():reservas=reservas.filter(horario__actividad_id=actividad_id)
     for reserva in reservas:
         reserva.puede_registrar=reserva.solicitud.cita.estado in ('Pendiente', 'Programada')
-    return render(request,'ventanilla/cdc_asistencia.html',{'reservas':reservas,'fecha':fecha})
+    return render(request,'ventanilla/cdc_asistencia.html',{'reservas':reservas,'fecha':fecha,
+        'sedes':SedeSocial.objects.filter(horarios_comunitarios__isnull=False).distinct().order_by('nombre'),
+        'actividades':ActividadComunitaria.objects.order_by('nombre'),'sede_id':sede_id,'actividad_id':actividad_id})

@@ -935,6 +935,17 @@ class ReservaComunitaria(models.Model):
         return self.solicitud.folio
 
 
+class NotaComunitaria(models.Model):
+    reserva=models.ForeignKey(ReservaComunitaria,on_delete=models.CASCADE,related_name='notas')
+    funcionario=models.ForeignKey(Ciudadano,on_delete=models.SET_NULL,null=True)
+    creado=models.DateTimeField(auto_now_add=True)
+    comentario=models.TextField(max_length=2000)
+
+    class Meta:
+        ordering=('creado','pk')
+        verbose_name='nota administrativa comunitaria'
+        verbose_name_plural='notas administrativas comunitarias'
+
 class AsignacionFuncionario(models.Model):
     usuario = models.ForeignKey(Ciudadano, on_delete=models.CASCADE, related_name='asignaciones_operativas')
     area = models.ForeignKey(Direccion, on_delete=models.CASCADE, null=True, blank=True)
