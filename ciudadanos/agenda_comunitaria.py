@@ -93,6 +93,8 @@ def abogados_disponibles(fecha, hora, sede, excluir=None):
 
 
 def disponibilidad_juridica(sede,desde,hasta):
+    from .models import BloqueoAdultoMayor
+    bloqueos_juridicos=list(BloqueoAdultoMayor.objects.filter(sede=sede,tramite__es_adulto_mayor=True,desde__lte=hasta,hasta__gte=desde))
     usuarios=list(personal_juridico())
     sin_configurar = not personal_juridico(incluir_inactivos=True).exists()
     citas=defaultdict(list)
@@ -106,7 +108,7 @@ def disponibilidad_juridica(sede,desde,hasta):
     def disponibles(fecha,hora):
         inicio=datetime.combine(fecha,hora);fin=inicio+timedelta(minutes=50)
         resultado=[]
-        if fecha.weekday()>=5 or bloqueo_juridico(fecha,sede):
+        if fecha.weekday()>=5 or any(b.desde<=fecha<=b.hasta for b in bloqueos_juridicos):
             return resultado
         if any(datetime.combine(fecha,h)<fin and datetime.combine(fecha,h)+timedelta(minutes=50)>inicio
                for h in pendientes[fecha]):

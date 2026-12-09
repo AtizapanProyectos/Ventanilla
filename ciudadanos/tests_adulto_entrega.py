@@ -71,3 +71,11 @@ class AdultoEntregaTests(TestCase):
         self.assertEqual(self.client.get(reverse('reprogramar_adulto_mayor',args=[self.cita.pk])).status_code,403)
         self.client.force_login(self.u)
         self.assertEqual(self.client.get(reverse('horarios_adulto_mayor')).status_code,403)
+
+    def test_disponibilidad_consulta_bloqueos_una_vez(self):
+        from .agenda_comunitaria import disponibilidad_juridica
+        BloqueoAdultoMayor.objects.create(tramite=self.t,sede=self.sede,desde=date(2026,11,26),hasta=date(2026,11,26),motivo='Recorrido de prueba')
+        disponibilidad=disponibilidad_juridica(self.sede,date(2026,11,25),date(2026,11,27))
+        with self.assertNumQueries(0):
+            self.assertEqual(disponibilidad(date(2026,11,26),time(9)),[])
+            self.assertEqual(disponibilidad(date(2026,11,26),time(9,50)),[])
