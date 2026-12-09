@@ -165,7 +165,7 @@
                         </div>
                         <div class="cita-body">
                             <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.tramite.servicio_procuraduria == 'psicologia' and cita.solicitud.datos_sociales.primera_cita_tutor %}{{ cita.solicitud.datos_sociales.nombre_citado }}<br><small>Tutor o tutora de {{ cita.solicitud.persona_social.nombre }}</small>{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
-                            <p>{{ cita.tramite.nombre }}</p>
+                            <p>{{ cita.tramite.nombre }}</p><p>{{ cita.get_estado_display }} · Asistencia: {{ cita.get_asistencia_display }}</p><a class="back-link" href="{% url 'asistencia_general' cita.pk %}">Asistencia y bitácora</a>
                             <p class="folio-mini">Folio {{ cita.folio_cita }}</p>
                         </div>
                     </div>
@@ -188,7 +188,7 @@
                         </div>
                         <div class="cita-body">
                             <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.tramite.servicio_procuraduria == 'psicologia' and cita.solicitud.datos_sociales.primera_cita_tutor %}{{ cita.solicitud.datos_sociales.nombre_citado }}<br><small>Tutor o tutora de {{ cita.solicitud.persona_social.nombre }}</small>{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
-                            <p>{{ cita.tramite.nombre }}</p>
+                            <p>{{ cita.tramite.nombre }}</p><p>{{ cita.get_estado_display }} · Asistencia: {{ cita.get_asistencia_display }}</p><a class="back-link" href="{% url 'asistencia_general' cita.pk %}">Asistencia y bitácora</a>
                         </div>
                     </div>
                 {% empty %}
@@ -209,7 +209,7 @@
                         </div>
                         <div class="cita-body">
                             <h4>{% if cita.tramite.es_adulto_mayor %}{{ cita.solicitud.adulto_mayor.datos.nombre_adulto }}{% elif cita.tramite.servicio_procuraduria == 'psicologia' and cita.solicitud.datos_sociales.primera_cita_tutor %}{{ cita.solicitud.datos_sociales.nombre_citado }}<br><small>Tutor o tutora de {{ cita.solicitud.persona_social.nombre }}</small>{% elif cita.solicitud.persona_social %}{{ cita.solicitud.persona_social.nombre }}{% else %}{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}{% endif %}</h4>
-                            <p>{{ cita.tramite.nombre }}</p>
+                            <p>{{ cita.tramite.nombre }}</p><p>{{ cita.get_estado_display }} · Asistencia: {{ cita.get_asistencia_display }}</p><a class="back-link" href="{% url 'asistencia_general' cita.pk %}">Asistencia y bitácora</a>
                         </div>
                     </div>
                 {% empty %}
@@ -255,6 +255,7 @@
                             {% endif %}
                         </td>
                         <td>
+                            {% if sol.cita_agendada %}<p><a class="btn-revisar" href="{% url 'asistencia_general' sol.cita_agendada.pk %}">Asistencia y bitácora</a></p>{% endif %}
                             {% if sol.tramite.es_centro_comunitario and perms.ciudadanos.atender_comunitario %}
                                 <a href="{% url 'cdc_detalle' sol.pk %}" class="btn-revisar">Reserva y asistencia</a>
                             {% elif sol.tramite.servicio_estancia and perms.ciudadanos.atender_estancias %}

@@ -8,11 +8,14 @@ from ciudadanos import inasistencia_socio
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 from ciudadanos import estancias_panel
 from ciudadanos import agenda_adulto_mayor
+from ciudadanos import citas_generales
 
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path('funcionario/citas/<int:pk>/asistencia/',citas_generales.asistencia,name='asistencia_general'),
+    path('mis-citas/<int:pk>/reprogramar/',citas_generales.reprogramar,name='reprogramar_cita_ciudadano'),
     path('funcionario/adultos-mayores/horarios/',agenda_adulto_mayor.horarios,name='horarios_adulto_mayor'),
     path('funcionario/adultos-mayores/cita/<int:pk>/reprogramar/',agenda_adulto_mayor.reprogramar,name='reprogramar_adulto_mayor'),
     path('funcionario/estancias/',estancias_panel.panel,name='panel_estancias'),

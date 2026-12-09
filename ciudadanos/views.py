@@ -502,7 +502,7 @@ def panel_funcionario(request):
         'tramite', 'cita', 'persona_social', 'ciudadano__expediente_clinico',
     ).order_by('fecha_creacion')
     
-    todas_las_citas = Cita.objects.filter(Q(estado='Programada') | Q(estado='Pendiente', tramite__es_adulto_mayor=True) | Q(estado='Pendiente', tramite__es_centro_comunitario=True)).order_by('fecha', 'hora')
+    todas_las_citas = Cita.objects.all().order_by('fecha', 'hora')
     if not es_funcionario(request.user):
         filtro = Q(pk__in=[])
         if panel_clinico.personal_clinico(request.user):

@@ -177,3 +177,4 @@
 .social-documento { margin: 16px 0; padding: 16px; border: 1px solid var(--p200); border-radius: 12px; min-width: 0; }
 .social-documento legend, .social-documento summary { font-weight: 700; padding: 4px; }
 .dif-card form + form, .dif-card form + h2 { margin-top: 20px; }
+.cita-politica{padding:18px 24px;margin:16px 0;border-block:1px solid var(--p200);font-size:.9rem;line-height:1.55}.cita-politica h2{font-size:1.05rem;margin:0 0 10px}.cita-politica p{margin:10px 0}.cita-politica-accion{margin-top:16px}@media print{.cita-politica-accion{display:none!important}.cita-politica{break-inside:avoid;color:#000;border-color:#777}}

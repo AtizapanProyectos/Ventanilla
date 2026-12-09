@@ -4,7 +4,7 @@ from asgiref.sync import sync_to_async
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models,transaction
 from django.utils import timezone
 
 class CiudadanoManager(BaseUserManager):
@@ -274,6 +274,7 @@ class RevisionDocumentoProveedor(models.Model):
 
 
 class Cita(models.Model):
+    asistencia=models.CharField(max_length=12,default='Pendiente',choices=[('Pendiente','Por registrar'),('Asistió','Asistió'),('No asistió','No asistió')])
     ESTADO_CITA_CHOICES = [
         ('Pendiente', 'Pendiente de confirmación'),
         ('Programada', 'Programada'),
@@ -321,11 +322,60 @@ class Cita(models.Model):
         # Generación automática de folio único (Igual que como lo hiciste en Solicitud)
         if not self.folio_cita:
             self.folio_cita = f"CITA-{timezone.now().strftime('%Y%m%d')}-{Cita.objects.count() + 1}"
-        super().save(*args, **kwargs)
+        from .citas_contexto import actor_cita,identidad_actor
+        campos=('estado','asistencia','fecha','hora','turno_social_id','funcionario_id','observaciones')
+        def serializar(datos):
+            return {n:v.isoformat() if hasattr(v,'isoformat') else v for n,v in datos.items()}
+        with transaction.atomic():
+            anterior=type(self).objects.select_for_update().filter(pk=self.pk).values(*campos).first() if self.pk else None
+            actualiza=kwargs.get('update_fields')
+            if anterior and self.estado in ('Pendiente','Programada') and (actualiza is None or {'fecha','hora'} & set(actualiza)) and (self.fecha!=anterior['fecha'] or self.hora!=anterior['hora']):
+                self.asistencia='Pendiente'
+                if actualiza is not None:kwargs['update_fields']=set(actualiza)|{'asistencia'}
+            if actualiza is None or 'estado' in actualiza:
+                if self.estado=='Atendida':self.asistencia='Asistió'
+                elif self.estado=='No asistió':self.asistencia='No asistió'
+                if actualiza is not None:kwargs['update_fields']=set(actualiza)|{'asistencia'}
+            super().save(*args, **kwargs)
+            actual=type(self).objects.filter(pk=self.pk).values(*campos).get()
+            if anterior!=actual or getattr(self,'_motivo_bitacora',''):
+                contexto=getattr(self,'_contexto_bitacora',{})
+                responsable={'responsable':identidad_actor.get()} if identidad_actor.get() else {}
+                BitacoraCita.objects.create(cita=self,actor_id=actor_cita.get(),anterior=serializar({**(anterior or {}),**contexto.get('anterior',{})}),actual=serializar({**actual,**contexto.get('actual',{}),**responsable}),
+                    comentario=getattr(self,'_motivo_bitacora','') or ('Cita creada' if anterior is None else 'Actualización de la cita'))
+
+    @property
+    def puede_reprogramar(self):
+        return self.estado in ('Pendiente','Programada') and self.asistencia=='Pendiente' and timezone.localdate()<self.fecha
+
+    @property
+    def persona_citada(self):
+        if self.solicitud_id:
+            sol=self.solicitud
+            if self.tramite.es_adulto_mayor:return sol.adulto_mayor.datos.get('nombre_adulto','')
+            if self.tramite.es_centro_comunitario:return sol.reserva_comunitaria.datos.get('participante','')
+            if self.tramite.es_alta_proveedor:return sol.datos_proveedor.get('nombre_proveedor','')
+            if sol.datos_sociales.get('primera_cita_tutor'):return sol.datos_sociales.get('nombre_citado','')
+            if sol.persona_social_id:return sol.persona_social.nombre
+        return f'{self.ciudadano.nombre} {self.ciudadano.apellidos}'.strip()
 
     def __str__(self):
         return f"{self.folio_cita} - {self.ciudadano.nombre} ({self.fecha} a las {self.hora})"
 
+
+
+class BitacoraCita(models.Model):
+    cita=models.ForeignKey(Cita,on_delete=models.CASCADE,related_name='bitacora_general')
+    actor=models.ForeignKey(Ciudadano,on_delete=models.SET_NULL,null=True)
+    creado=models.DateTimeField(auto_now_add=True)
+    anterior=models.JSONField(default=dict)
+    actual=models.JSONField(default=dict)
+    comentario=models.TextField(blank=True)
+
+    class Meta:
+        ordering=('creado','pk')
+        verbose_name='bitácora de cita'
+        verbose_name_plural='bitácoras de citas'
 
 
 class HorarioDireccion(models.Model):

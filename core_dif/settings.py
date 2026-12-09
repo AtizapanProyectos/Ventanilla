@@ -156,3 +156,4 @@ AUTHENTICATION_BACKENDS = ['ciudadanos.asignaciones.AsignacionesBackend', 'djang
 MIDDLEWARE.append('ciudadanos.asignaciones.AmbitoFuncionarioMiddleware')
 MIDDLEWARE.append('ciudadanos.sedes_socio.AmbitoSedeSocioMiddleware')
 MIDDLEWARE.append('ciudadanos.sedes_estancias.AmbitoEstanciasMiddleware')
+MIDDLEWARE.append('ciudadanos.citas_contexto.ContextoCitasMiddleware')

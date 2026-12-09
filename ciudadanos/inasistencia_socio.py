@@ -82,6 +82,8 @@ def registrar(request,pk):
             ahora=timezone.localtime()
             if cita.estado!='Programada':
                 error='Solo se puede registrar inasistencia de una cita programada.'
+            elif cita.asistencia=='Asistió':
+                error='La llegada de esta persona ya está registrada. No procede una constancia de inasistencia.'
             elif ahora<limite(cita):
                 error='Todavía no han transcurrido los 10 minutos de tolerancia.'
             else:

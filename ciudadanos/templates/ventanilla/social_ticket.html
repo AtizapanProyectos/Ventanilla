@@ -22,6 +22,7 @@
     </dl>
     {% if cita.tramite.servicio_procuraduria == 'psicologia' %}<section class="dif-requisitos-cita"><h2>Para tu consulta</h2><p>Duración de la cita: una hora.</p>{% if cita.solicitud.datos_sociales.primera_cita_tutor %}<p><strong>Primera cita: debe acudir el tutor o tutora {{ cita.solicitud.datos_sociales.nombre_citado }}.</strong> La entrevista inicial se realiza con esa persona; el expediente se conserva a nombre del paciente menor de edad.</p>{% endif %}</section>{% endif %}
     {% if cita.tramite.servicio_procuraduria == 'socioeconomico' %}<section class="dif-requisitos-cita"><h2>Para tu atención</h2><p>Presenta únicamente tu INE para verificar tu identidad. Los demás documentos se entregan digitalmente.</p><p><strong>Tolerancia: 10 minutos</strong> después de la hora de la cita. Si no te presentas al concluir ese tiempo, el personal podrá registrar tu inasistencia.</p><p>El pago y el registro en el libro de gobierno se realizan el día de la cita en Trabajo Social.</p>{% if cita.constancia_inasistencia %}<a href="{% url 'constancia_inasistencia_socio' cita.constancia_inasistencia.pk %}">Descargar constancia de inasistencia</a>{% endif %}</section>{% endif %}
+    {% include 'ventanilla/politica_citas.html' %}
   </article>
   <div class="dif-ticket-acciones"><button class="btn-solid" onclick="window.print()">Imprimir comprobante</button></div>
   {% if cita.atencion_social.finalizada %}

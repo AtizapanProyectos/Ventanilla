@@ -246,6 +246,13 @@ class ArchivoRequisitoAdmin(admin.ModelAdmin):
 
 
 class CitaAdminForm(forms.ModelForm):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields['asistencia'].required=False
+
+    def clean_asistencia(self):
+        return self.cleaned_data.get('asistencia') or self.instance.asistencia or 'Pendiente'
+
     def _validar_reprogramacion(self, fecha, hora):
         cita = self.instance
         if cita.tramite.es_servicio_social:
@@ -323,8 +330,8 @@ class ConsultaClinicaInline(admin.StackedInline):
 @admin.register(Cita)
 class CitaAdmin(admin.ModelAdmin):
     form = CitaAdminForm
-    list_display = ('folio_cita', 'ciudadano', 'funcionario', 'tramite', 'fecha', 'hora', 'estado')
-    list_filter = ('estado', 'fecha', 'tramite')
+    list_display = ('folio_cita', 'ciudadano', 'funcionario', 'tramite', 'fecha', 'hora', 'estado','asistencia')
+    list_filter = ('estado','asistencia', 'fecha', 'tramite')
     search_fields = ('folio_cita', 'ciudadano__curp', 'ciudadano__nombre')
     readonly_fields = ('folio_cita', 'fecha_creacion')
     date_hierarchy = 'fecha'
@@ -502,3 +509,12 @@ class SeguimientoAdultoMayorAdmin(admin.ModelAdmin):
     readonly_fields=tuple(f.name for f in SeguimientoAdultoMayor._meta.fields)
     def has_add_permission(self,request):return False
     def has_delete_permission(self,request,obj=None):return False
+
+
+@admin.register(BitacoraCita)
+class BitacoraCitaAdmin(admin.ModelAdmin):
+    list_display=('cita','actor','creado','comentario')
+    readonly_fields=tuple(f.name for f in BitacoraCita._meta.fields)
+    search_fields=('cita__folio_cita','actor__nombre','actor__curp')
+    def has_add_permission(self,request):return False
+    def has_delete_permission(self,request,obj=None):return request.user.is_superuser
