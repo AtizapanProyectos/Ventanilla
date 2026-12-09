@@ -25,6 +25,11 @@ def cupo_diario(sede, fecha):
 
 
 def ocupacion_turno(tramite, sede, fecha, hora):
+    if tramite.servicio_procuraduria == 'psicologia':
+        inicio=datetime.combine(fecha,hora)
+        fin=inicio+timedelta(hours=1)
+        citas=Cita.objects.filter(tramite=tramite,turno_social__sede=sede,fecha=fecha).exclude(estado__in=('Cancelada','Reprogramada'))
+        return sum(datetime.combine(fecha,c.hora)<fin and datetime.combine(fecha,c.hora)+timedelta(hours=1)>inicio for c in citas)
     citas=Cita.objects.filter(turno_social__sede=sede,fecha=fecha,hora=hora).exclude(estado__in=('Cancelada','Reprogramada'))
     if tramite.servicio_estancia:
         citas=citas.exclude(tramite__servicio_estancia='')

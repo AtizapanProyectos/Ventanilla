@@ -115,6 +115,7 @@ def iniciar(request, tramite):
     elif seleccion == 'titular':
         persona = propias.filter(clave='titular').first()
     psicologia = tramite.servicio_procuraduria == 'psicologia'
+    from .psicologia import primera
     inicial = persona.datos.copy() if persona else datos_cuenta(request.user) if seleccion == 'titular' else {
         'telefono': request.user.telefono_cel or request.user.telefono_casa, 'correo': request.user.email,
     }
@@ -122,6 +123,7 @@ def iniciar(request, tramite):
         inicial.update(nombre=persona.nombre, curp=persona.curp, parentesco=persona.parentesco,
                        fecha_nacimiento=persona.fecha_nacimiento)
     if psicologia:
+        inicial['tutor_nombre']=inicial.get('tutor_nombre') or f'{request.user.nombre} {request.user.apellidos}'.strip()
         inicial['municipio'] = inicial.get('municipio') or 'Atizapán de Zaragoza'
         inicial['estado_domicilio'] = inicial.get('estado_domicilio') or 'Estado de México'
     inicial['modalidad'] = 'beca'
@@ -131,6 +133,7 @@ def iniciar(request, tramite):
     ]
     formulario = IdentificacionForm(
         request.POST if request.method == 'POST' else None, initial=inicial, psicologia=psicologia,
+        primera_psicologica=primera(persona) if psicologia else False,
     )
     if not psicologia:
         formulario.fields['sede_atencion'] = forms.ModelChoiceField(label='¿En qué sede deseas realizar el estudio?',
@@ -187,7 +190,7 @@ def iniciar(request, tramite):
         'rfc_personal': 'RFC personal',
     }
     for nombre, campo in formulario.fields.items():
-        if nombre not in ('modalidad', 'referencia') and inicial.get(nombre) and not request.GET.get('editar') and not formulario.is_bound:
+        if nombre not in ('modalidad', 'referencia','tutor_nombre') and inicial.get(nombre) and not request.GET.get('editar') and not formulario.is_bound:
             campo.widget = forms.HiddenInput()
             grupos.append((etiquetas.get(nombre) or campo.label or nombre.replace('_', ' ').capitalize(), inicial[nombre]))
     return render(request, 'ventanilla/social_inicio.html', {
@@ -381,6 +384,9 @@ def agenda(request, pk):
     sede = get_object_or_404(sedes, pk=sede_id) if sede_id else sedes.first()
     error = ''
     ahora = timezone.localtime()
+    from .psicologia import primera_con_tutor, TutorPrimeraCitaForm
+    requiere_tutor=primera_con_tutor(solicitud)
+    tutor_form=TutorPrimeraCitaForm(initial={'tutor_nombre':solicitud.datos_sociales.get('tutor_nombre') or f'{request.user.nombre} {request.user.apellidos}'.strip()}) if requiere_tutor else None
     if request.method == 'POST' and sede:
         from .citas_medicas import en_ventana, leer_turno
         elegido = leer_turno(request.POST.get('turno', ''))
@@ -390,6 +396,8 @@ def agenda(request, pk):
                 # El bloqueo de sede serializa reservas y cambios de cupo en espacios ya creados.
                 sede = SedeSocial.objects.select_for_update().get(pk=sede.pk)
                 solicitud = Solicitud.objects.select_for_update().get(pk=pk)
+                requiere_tutor=primera_con_tutor(solicitud,fecha)
+                tutor_form=TutorPrimeraCitaForm(request.POST) if requiere_tutor else None
                 if hasattr(solicitud, 'cita'):
                     return redirect('infantil_detalle', solicitud.pk) if solicitud.tramite.servicio_estancia else redirect('social_ticket', solicitud.cita.pk)
                 cupo = dict(_turnos(solicitud.tramite, sede, fecha)).get(hora, 0)
@@ -400,7 +408,15 @@ def agenda(request, pk):
                     from .agenda_comunitaria import ocupacion_turno
                     ocupadas = ocupacion_turno(solicitud.tramite,sede,fecha,hora)
                     if (sede.activa and solicitud.estado == 'Aprobado' and apta(solicitud)
-                            and ocupadas < cupo):
+                            and ocupadas < cupo and (not tutor_form or tutor_form.is_valid())):
+                        if solicitud.tramite.servicio_procuraduria == 'psicologia':
+                            datos=dict(solicitud.datos_sociales)
+                            datos['primera_cita_tutor']=bool(requiere_tutor)
+                            datos['nombre_citado']=tutor_form.cleaned_data['tutor_nombre'] if requiere_tutor else solicitud.persona_social.nombre
+                            if requiere_tutor:
+                                datos['tutor_nombre']=datos['nombre_citado']
+                            solicitud.datos_sociales=datos
+                            solicitud.save(update_fields=['datos_sociales'])
                         cita = Cita.objects.create(
                             solicitud=solicitud, tramite=solicitud.tramite, ciudadano=request.user,
                             turno_social=turno, fecha=fecha, hora=hora, folio_cita=f'CITA-{uuid4().hex[:15].upper()}',
@@ -410,6 +426,8 @@ def agenda(request, pk):
                             solicitud.save(update_fields=['sede_atencion'])
                         return redirect('infantil_detalle', solicitud.pk) if solicitud.tramite.servicio_estancia else redirect('social_ticket', cita.pk)
         error = 'El turno seleccionado ya no tiene cupo. Selecciona otro horario.'
+        if tutor_form and tutor_form.errors:
+            error='Completa los datos del tutor o tutora para confirmar la primera cita.'
     dias = []
     if sede:
         for i in range(28):
@@ -424,7 +442,7 @@ def agenda(request, pk):
             if horarios:
                 dias.append((fecha, horarios))
     return render(request, 'ventanilla/social_agenda.html', {
-        'solicitud': solicitud, 'sedes': sedes, 'sede': sede, 'dias': dias, 'error': error,
+        'solicitud': solicitud, 'sedes': sedes, 'sede': sede, 'dias': dias, 'error': error, 'tutor_form':tutor_form,
     })
 
 

@@ -66,11 +66,15 @@ class IdentificacionForm(forms.Form):
     modalidad = forms.ChoiceField(label='Motivo del estudio', choices=[('beca', 'Beca'), ('estancia', 'Estancia infantil'), ('hospital', 'Apoyo a hospital')])
     referencia = forms.CharField(label='Institución o juzgado y referencia de la solicitud', max_length=250, required=False)
 
-    def __init__(self, *args, psicologia=False, **kwargs):
+    def __init__(self, *args, psicologia=False, primera_psicologica=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.primera_psicologica=psicologia and primera_psicologica
         if psicologia:
             self.fields.pop('modalidad')
             self.fields.pop('referencia')
+            if primera_psicologica is not None:
+                self.fields['tutor_nombre']=forms.CharField(label='Nombre completo del tutor o tutora',max_length=250,required=False,
+                    widget=forms.TextInput(attrs={'data-primera-psicologia':'1' if primera_psicologica else '0'}))
         else:
             campo = self.fields['referencia']
             modalidad = self.data.get(self.add_prefix('modalidad')) if self.is_bound else self.initial.get('modalidad', 'beca')
@@ -93,6 +97,14 @@ class IdentificacionForm(forms.Form):
 
     def clean(self):
         datos = super().clean()
+        if 'tutor_nombre' in self.fields:
+            nacimiento=datos.get('fecha_nacimiento');hoy=timezone.localdate()
+            es_menor=nacimiento and hoy.year-nacimiento.year-((hoy.month,hoy.day)<(nacimiento.month,nacimiento.day))<18
+            if self.primera_psicologica and es_menor:
+                if not datos.get('tutor_nombre'):
+                    self.add_error('tutor_nombre','Indica el nombre del tutor o tutora. La primera cita es para esa persona.')
+            else:
+                datos['tutor_nombre']=''
         return datos
 
 

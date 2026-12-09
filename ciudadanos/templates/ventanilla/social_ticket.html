@@ -11,12 +11,16 @@
     </header>
     <div class="dif-ticket-horario"><div><span>Fecha</span>{{ cita.fecha|date:'l j F Y' }}</div><div><span>Hora</span>{{ cita.hora|time:'H:i' }}</div></div>
     <dl class="dif-ticket-datos">
-      <div><dt>Persona atendida</dt><dd>{{ cita.solicitud.persona_social.nombre }}</dd></div>
+      {% if cita.tramite.servicio_procuraduria == 'psicologia' and cita.solicitud.datos_sociales.primera_cita_tutor %}
+      <div><dt>Persona citada · tutor o tutora</dt><dd>{{ cita.solicitud.datos_sociales.nombre_citado }}</dd></div>
+      <div><dt>Paciente menor de edad</dt><dd>{{ cita.solicitud.persona_social.nombre }}</dd></div>
+      {% else %}<div><dt>Persona atendida</dt><dd>{{ cita.solicitud.persona_social.nombre }}</dd></div>{% endif %}
       <div><dt>Cuenta responsable</dt><dd>{{ cita.ciudadano.nombre }} {{ cita.ciudadano.apellidos }}</dd></div>
       <div><dt>Sede</dt><dd>{{ cita.turno_social.sede.nombre }} · {{ cita.turno_social.sede.direccion }}</dd></div>
       {% if cita.tramite.servicio_procuraduria == 'socioeconomico' and cita.turno_social.sede.telefono %}<div><dt>Teléfono de la sede</dt><dd>{{ cita.turno_social.sede.telefono }}</dd></div>{% endif %}
       <div><dt>Estado</dt><dd>{{ cita.estado }}</dd></div>
     </dl>
+    {% if cita.tramite.servicio_procuraduria == 'psicologia' %}<section class="dif-requisitos-cita"><h2>Para tu consulta</h2><p>Duración de la cita: una hora.</p>{% if cita.solicitud.datos_sociales.primera_cita_tutor %}<p><strong>Primera cita: debe acudir el tutor o tutora {{ cita.solicitud.datos_sociales.nombre_citado }}.</strong> La entrevista inicial se realiza con esa persona; el expediente se conserva a nombre del paciente menor de edad.</p>{% endif %}</section>{% endif %}
     {% if cita.tramite.servicio_procuraduria == 'socioeconomico' %}<section class="dif-requisitos-cita"><h2>Para tu atención</h2><p>Presenta únicamente tu INE para verificar tu identidad. Los demás documentos se entregan digitalmente.</p><p><strong>Tolerancia: 10 minutos</strong> después de la hora de la cita. Si no te presentas al concluir ese tiempo, el personal podrá registrar tu inasistencia.</p><p>El pago y el registro en el libro de gobierno se realizan el día de la cita en Trabajo Social.</p>{% if cita.constancia_inasistencia %}<a href="{% url 'constancia_inasistencia_socio' cita.constancia_inasistencia.pk %}">Descargar constancia de inasistencia</a>{% endif %}</section>{% endif %}
   </article>
   <div class="dif-ticket-acciones"><button class="btn-solid" onclick="window.print()">Imprimir comprobante</button></div>

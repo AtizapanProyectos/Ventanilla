@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{% static 'css/citas.css' %}">
 <link rel="stylesheet" href="{% static 'css/procuraduria.css' %}">
 <script defer src="{% static 'js/estudio-modalidad.js' %}"></script>
+{% if tramite.servicio_procuraduria == 'psicologia' %}<script defer src="{% static 'js/psicologia-tutor.js' %}"></script>{% endif %}
 <main class="dif-shell social-start">
   <a class="dif-back" href="{% url 'inicio' %}">← Servicios del DIF</a>
   <header class="dif-hero"><p class="dif-kicker">Procuraduría Social</p><h1>{{ tramite.nombre }}</h1><p>Recuperamos tu información para que no tengas que repetirla.</p></header>
@@ -36,7 +37,7 @@
       <div class="dif-fields">
         {% for campo in formulario %}
           {% if campo.is_hidden %}{{ campo }}{% else %}
-            <div class="dif-field{% if campo.errors %} dif-field-error{% endif %}"><label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %}<span class="social-optional">Opcional</span>{% endif %}</label>{{ campo }}{{ campo.errors }}</div>
+            <div class="dif-field{% if campo.errors %} dif-field-error{% endif %}"><label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required and campo.name != 'tutor_nombre' %}<span class="social-optional">Opcional</span>{% endif %}</label>{{ campo }}{{ campo.errors }}{% if campo.name == 'tutor_nombre' %}<p>Si el paciente es menor de edad, la primera cita es para el tutor o tutora y debe acudir esa persona.</p>{% endif %}</div>
           {% endif %}
         {% endfor %}
       </div>

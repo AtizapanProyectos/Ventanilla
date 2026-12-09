@@ -796,17 +796,76 @@ class ProcuraduriaTests(TestCase):
     def test_psicologia_beneficiario_y_separacion_de_personas(self):
         from .models import PersonaSocial
         solicitud = self.iniciar(
-            self.psico, persona='nueva', nombre='Menor de prueba', curp='MENORQA', fecha_nacimiento='2015-05-10', parentesco='Hijo',
+            self.psico, persona='nueva', nombre='Menor de prueba', curp='MENORQA', fecha_nacimiento='2015-05-10', parentesco='Hijo', tutor_nombre='Persona Prueba',
         )
         self.assertEqual(solicitud.estado, 'Aprobado')
         self.assertFalse(solicitud.requisitos_sociales.exists())
         self.assertEqual(solicitud.persona_social.nombre, 'Menor de prueba')
-        self.reservar(solicitud)
+        reserva=self.client.post(reverse('social_agenda',args=[solicitud.pk]), {'sede':self.sede.pk,'turno':'2026-11-18|12:00:00','tutor_nombre':'Tutor de prueba'})
+        self.assertEqual(reserva.status_code,302)
+        solicitud.refresh_from_db()
+        self.assertTrue(solicitud.datos_sociales['primera_cita_tutor'])
+        self.assertEqual(solicitud.datos_sociales['nombre_citado'],'Tutor de prueba')
+        ticket=self.client.get(reverse('social_ticket',args=[solicitud.cita.pk]))
+        self.assertContains(ticket,'Tutor de prueba')
+        self.assertContains(ticket,'Paciente menor de edad')
         self.client.force_login(self.otro)
         self.assertEqual(self.client.get(reverse('social_solicitud', args=[solicitud.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('iniciar_tramite', args=[self.psico.pk]),
                                         {'persona': solicitud.persona_social_id}).status_code, 404)
         self.assertEqual(PersonaSocial.objects.count(), 1)
+
+    def test_psicologia_tutor_obligatorio_y_seguimiento_con_identidad_del_paciente(self):
+        from .psicologia import primera
+        inicio=reverse('iniciar_tramite',args=[self.psico.pk])
+        datos={**self.datos,'persona':'nueva','nombre':'Paciente menor','curp':'MENOR-PSICO','fecha_nacimiento':'2015-01-01'}
+        self.assertContains(self.client.post(inicio,datos),'Indica el nombre del tutor')
+        self.assertFalse(Solicitud.objects.filter(tramite=self.psico).exists())
+        self.client.post(inicio,{**datos,'tutor_nombre':'Tutor inicial'})
+        sol=Solicitud.objects.get(tramite=self.psico)
+        agenda=reverse('social_agenda',args=[sol.pk])
+        turno={'sede':self.sede.pk,'turno':'2026-11-18|12:00:00','primera_cita_tutor':'false'}
+        self.assertContains(self.client.post(agenda,turno),'Completa los datos del tutor')
+        self.assertFalse(Cita.objects.filter(solicitud=sol).exists())
+        self.client.post(agenda,{**turno,'tutor_nombre':'Tutor inicial'})
+        cita=Cita.objects.get(solicitud=sol)
+        cita.estado='No asistió';cita.save()
+        self.assertTrue(primera(sol.persona_social))
+        cita.estado='Atendida';cita.save()
+        self.assertFalse(primera(sol.persona_social))
+        self.assertContains(self.client.get(reverse('social_ticket',args=[cita.pk])),'Tutor inicial')
+        self.client.post(inicio,{**datos,'persona':sol.persona_social_id})
+        seguimiento=Solicitud.objects.filter(tramite=self.psico).latest('pk')
+        self.client.post(reverse('social_agenda',args=[seguimiento.pk]),{**turno,'turno':'2026-11-25|12:00:00'})
+        seguimiento.refresh_from_db()
+        self.assertFalse(seguimiento.datos_sociales['primera_cita_tutor'])
+        self.assertEqual(seguimiento.datos_sociales['nombre_citado'],'Paciente menor')
+
+    def test_psicologia_evitar_solapes_con_citas_anteriores(self):
+        from .agenda_comunitaria import ocupacion_turno
+        sol=self.iniciar(self.psico)
+        cita=self.reservar(sol)
+        cita.hora=time(12,45);cita.save()
+        self.assertEqual(ocupacion_turno(self.psico,self.sede,self.hoy,time(12)),1)
+        self.assertEqual(ocupacion_turno(self.psico,self.sede,self.hoy,time(13)),1)
+        self.assertEqual(ocupacion_turno(self.psico,self.sede,self.hoy,time(14)),0)
+
+    def test_maestro_psicologia_ve_todas_sedes_solo_su_tramite(self):
+        from .models import AsignacionFuncionario, SedeSocial
+        primera_sol=self.iniciar(self.psico)
+        otra_sede=SedeSocial.objects.create(nombre='Segunda sede psicológica')
+        segunda_sol=Solicitud.objects.create(tramite=self.psico,ciudadano=self.user,persona_social=primera_sol.persona_social,
+            sede_atencion=otra_sede,estado='Aprobado',folio='TRAM-PSICO-OTRA-SEDE')
+        estudio=self.iniciar(self.estudio)
+        self.otro.is_staff=True;self.otro.bienvenida_completada=True;self.otro.save()
+        AsignacionFuncionario.objects.create(usuario=self.otro,tramite=self.psico)
+        self.client.force_login(self.otro)
+        panel=self.client.get(reverse('panel_funcionario'))
+        self.assertContains(panel,primera_sol.folio)
+        self.assertContains(panel,segunda_sol.folio)
+        self.assertNotContains(panel,estudio.folio)
+        self.assertTrue(self.otro.has_perm('ciudadanos.atender_psicologia'))
+        self.assertFalse(self.otro.has_perm('ciudadanos.atender_socioeconomico'))
 
     def test_psicologia_precarga_localidad_y_agenda_sin_documentos(self):
         from importlib import import_module
@@ -821,22 +880,25 @@ class ProcuraduriaTests(TestCase):
         self.assertContains(inicio, 'Estado de México')
         self.assertContains(inicio, 'No necesitas subir documentos')
         HorarioSocial.objects.filter(tramite=self.psico).delete()
-        migracion = import_module('ciudadanos.migrations.0017_horarios_psicologia')
+        migracion = import_module('ciudadanos.migrations.0034_psicologia_horarios_hora')
         editor = connection.schema_editor()
-        migracion.habilitar_psicologia(apps, editor)
-        migracion.habilitar_psicologia(apps, editor)
+        migracion.configurar(apps, editor)
+        migracion.configurar(apps, editor)
         horarios = HorarioSocial.objects.filter(tramite=self.psico)
         self.assertEqual(horarios.count(), 5)
         sede = horarios.first().sede
-        self.assertEqual(list(_turnos(self.psico, sede, self.hoy)), [(time(9 + (i * 45) // 60, (i * 45) % 60), 1) for i in range(9)])
+        self.assertEqual(list(_turnos(self.psico, sede, self.hoy)), [(time(i),1) for i in range(9,17)])
         self.assertEqual(list(_turnos(self.psico, sede, date(2026, 11, 21))), [])
         solicitud = self.iniciar(self.psico)
         self.assertEqual(solicitud.estado, 'Aprobado')
         self.assertFalse(solicitud.requisitos_sociales.exists())
         agenda = reverse('social_agenda', args=[solicitud.pk])
-        self.assertContains(self.client.get(agenda), '09:45')
+        self.assertContains(self.client.get(agenda), '16:00')
+        self.assertNotContains(self.client.get(agenda), '09:45')
         reserva = self.client.post(agenda, {'sede': sede.pk, 'turno': '2026-11-18|12:00:00'})
         self.assertRedirects(reserva, reverse('social_ticket', args=[solicitud.cita.pk]))
+        solicitud.refresh_from_db()
+        self.assertFalse(solicitud.datos_sociales['primera_cita_tutor'])
 
     def test_modalidades_validacion_simple_y_reutilizacion(self):
         from .models import DocumentoSocial

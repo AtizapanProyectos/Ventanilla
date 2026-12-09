@@ -7,6 +7,7 @@
   <a class="dif-back" href="{% url 'panel_funcionario' %}">← Panel de funcionarios</a>
   <header class="dif-hero"><h1>{{ cita.tramite.nombre }}</h1><p>{{ cita.folio_cita }} · {{ identidad.nombre }}</p></header>
   <section class="dif-card">
+    {% if cita.tramite.servicio_procuraduria == 'psicologia' and cita.solicitud.datos_sociales.primera_cita_tutor %}<section class="dif-phase"><h2>Entrevista inicial con el tutor o tutora</h2><p>Persona citada: <strong>{{ cita.solicitud.datos_sociales.nombre_citado }}</strong>.</p><p>Paciente menor de edad: {{ identidad.nombre }}. Conserva la información clínica en su expediente.</p></section>{% endif %}
     <h2>Datos recuperados</h2>
     <dl class="social-datos">
       <dt>CURP</dt><dd>{{ identidad.curp|default:'Sin CURP registrada' }}</dd>
