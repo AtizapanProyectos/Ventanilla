@@ -1,10 +1,12 @@
 {% extends 'base.html' %}{% load static %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/citas.css' %}"><link rel="stylesheet" href="{% static 'css/estancias-panel.css' %}">
+{% if gestionar %}<script defer src="{% static 'js/estancias-cupos.js' %}"></script>{% endif %}
 <main class="dif-shell estancias-panel">
   <a class="dif-back" href="{% url 'panel_funcionario' %}">← Panel de funcionarios</a>
   <header class="estancias-heading"><div><h1>Estancias Infantiles</h1><p>Matrícula, salas y recepción de nuevas solicitudes.</p></div><img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF"></header>
   {% for mensaje in messages %}<p class="dif-card" role="status">{{ mensaje }}</p>{% endfor %}
+  {% if cupos_pendientes %}<section class="dif-card" role="status"><h2>{% if gestionar %}Recuerda cargar tus cupos de Inscripción a Estancias Infantiles{% else %}Concentrado de cupos pendiente{% endif %}</h2><p>Falta confirmar el cuadro por sala de {{ cupos_pendientes }} estancia{{ cupos_pendientes|pluralize:'s' }}. Estos cupos se comparten con Cita para Estancias Infantiles.</p>{% if gestionar %}<p>Selecciona la estancia, captura cada sala y confirma el cuadro para activar el control automático.</p><a class="dif-secondary" href="#cargar-cupos">Cargar cupos por sala</a>{% else %}<p>Coordinación cargará la información. Podrás consultar la disponibilidad de tu estancia cuando se confirme.</p>{% endif %}</section>{% endif %}
   <section class="dif-card">
     <form method="get" class="estancias-selector"><div><label for="control">Estancia</label><select id="control" name="control">{% for c in controles %}<option value="{{ c.pk }}"{% if c.pk == control.pk %} selected{% endif %}>{{ c.sede.nombre }}</option>{% endfor %}</select></div><button class="dif-secondary">Consultar estancia</button></form>
     {% if control %}<p>{{ control.sede.direccion }}</p><p class="estancias-status"><strong>{% if recepcion.0 %}Recepción abierta{% else %}Recepción pausada{% endif %}</strong>{% if recepcion.1 %} · {{ recepcion.1 }}{% endif %}</p>
@@ -15,11 +17,13 @@
     <p>Con cupos confirmados, la recepción de esta estancia se pausa automáticamente cuando quedan dos lugares o menos. Los expedientes y citas existentes siguen disponibles.</p>
     {% else %}<p>{{ recepcion.1 }}</p>{% endif %}
   </section>
-  {% if gestionar and control %}<section class="dif-card"><h2>Actualizar cuadro de cupos</h2><p>Captura la capacidad y la matrícula previa de cada sala. Las inscripciones que se generen después en esta plataforma se sumarán automáticamente.</p>
+  {% if gestionar and control %}<section class="dif-card" id="cargar-cupos"><h2>Cargar cupos por sala</h2><p>Trámites: Inscripción a Estancias Infantiles y Cita para Estancias Infantiles.</p><p>Captura la capacidad y la matrícula previa de cada sala. Las inscripciones que se generen después en esta plataforma se sumarán automáticamente.</p>
     <form method="post">{% csrf_token %}<input type="hidden" name="control" value="{{ control.pk }}">{{ formulario.non_field_errors }}
       <div class="estancias-checks">{% for campo in formulario %}<div>{{ campo }} {{ campo.label_tag }}{{ campo.errors }}</div>{% endfor %}</div>
       {{ salas_form.management_form }}{{ salas_form.non_form_errors }}
-      {% for fila in salas_form %}<fieldset class="estancias-room"><legend>{% if fila.instance.pk %}{{ fila.instance.nombre }}{% else %}Agregar sala{% endif %}</legend>{{ fila.non_field_errors }}<div class="dif-fields">{% for campo in fila %}{% if campo.is_hidden %}{{ campo }}{% else %}<div class="dif-field">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}</div>{% endif %}{% endfor %}</div></fieldset>{% endfor %}
+      <div data-salas>{% for fila in salas_form %}{% include 'ventanilla/estancia_sala_campos.html' %}{% endfor %}</div>
+      <template data-sala-vacia>{% include 'ventanilla/estancia_sala_campos.html' with fila=salas_form.empty_form %}</template>
+      <p><button type="button" class="dif-secondary" data-agregar-sala hidden>Agregar otra sala</button></p><p data-salas-aviso role="status" aria-live="polite"></p>
       <button class="btn-solid">Guardar cupos y recepción</button>
     </form>
     <details class="estancias-global"><summary>Recepción de todas las estancias</summary><p>Puedes pausar nuevas solicitudes en el portal. Reabrir conserva la pausa automática de las estancias con dos lugares o menos.</p><form method="post">{% csrf_token %}<input type="hidden" name="control" value="{{ control.pk }}"><div class="dif-actions"><button class="dif-secondary" name="accion" value="pausar_todas">Pausar todas las estancias</button><button class="dif-secondary" name="accion" value="abrir_todas">Reabrir recepción</button></div></form></details>

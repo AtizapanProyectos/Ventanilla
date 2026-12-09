@@ -67,6 +67,11 @@ class EstanciasAccesosTests(TestCase):
         self.assertContains(self.client.get(reverse('social_agenda',args=[self.registros[1].solicitud_id])),'Recepción temporalmente pausada')
         self.assertEqual(self.client.get(reverse('infantil_detalle',args=[self.registros[0].solicitud_id])).status_code,200)
         self.assertContains(self.client.get(reverse('iniciar_tramite',args=[self.t.pk])),'Recepción temporalmente pausada')
+        self.assertContains(self.client.get(reverse('iniciar_tramite',args=[self.inscripcion.pk])),'Recepción temporalmente pausada')
+        portal=self.client.get(reverse('inicio'))
+        for t in (self.t,self.inscripcion):
+            self.assertNotContains(portal,'href="'+reverse('iniciar_tramite',args=[t.pk])+'"')
+        self.assertContains(portal,'Temporalmente suspendido por disponibilidad de cupos')
         self.client.force_login(self.lesly)
         self.client.post(reverse('panel_estancias'),{'control':self.ca.pk,'accion':'abrir_todas'})
         self.assertTrue(estado_recepcion(self.a)[0])
@@ -110,3 +115,20 @@ class EstanciasAccesosTests(TestCase):
         self.assertContains(self.client.get(url),'TRAM-EST-PRUEBA-0')
         self.veronica.asignaciones_operativas.filter(tramite=self.t).delete()
         self.assertNotContains(self.client.get(url),'TRAM-EST-PRUEBA-0')
+
+    def test_recordatorio_y_carga_de_varias_salas_solo_coordinacion(self):
+        self.client.force_login(self.lesly)
+        self.assertContains(self.client.get(reverse('panel_funcionario')),'Recuerda cargar tus cupos de Inscripción a Estancias Infantiles')
+        self.assertContains(self.client.get(reverse('panel_estancias')),'Cargar cupos por sala')
+        datos={'control':self.ca.pk,'cupos_confirmados':'on','salas-TOTAL_FORMS':'2','salas-INITIAL_FORMS':'0',
+            'salas-0-nombre':'Maternal','salas-0-capacidad':'10','salas-0-matricula_reportada':'6',
+            'salas-1-nombre':'Preescolar','salas-1-capacidad':'15','salas-1-matricula_reportada':'12'}
+        self.assertEqual(self.client.post(reverse('panel_estancias'),datos).status_code,302)
+        self.assertEqual(self.ca.salas.count(),2)
+        self.assertEqual(sum(s.disponibles for s in self.ca.salas.all()),7)
+        self.assertNotContains(self.client.get(reverse('panel_estancias')+'?control='+str(self.ca.pk)),'Aún no se ha capturado el cuadro de salas')
+        self.client.force_login(self.directora)
+        panel=self.client.get(reverse('panel_funcionario'))
+        self.assertNotContains(panel,'Recuerda cargar tus cupos')
+        self.assertNotContains(self.client.get(reverse('panel_estancias')),'data-agregar-sala')
+        self.assertEqual(self.client.post(reverse('panel_estancias'),datos).status_code,403)

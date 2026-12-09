@@ -22,6 +22,15 @@ def puede_gestionar(user):
     return user.is_superuser or asignaciones(user).filter(puede_gestionar_cupos=True).exists()
 
 
+def cupos_pendientes(user):
+    return controles(user).filter(Q(cupos_confirmados=False)|Q(salas__isnull=True)).distinct()
+
+
+def recepcion_abierta(tramite):
+    from .models import SedeSocial
+    return any(estado_recepcion(s)[0] for s in SedeSocial.objects.filter(activa=True,horariosocial__tramite=tramite).distinct())
+
+
 def filtrar_solicitudes(user,qs):
     if user.is_superuser:return qs
     registros=asignaciones(user)

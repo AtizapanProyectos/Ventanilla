@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404,redirect,render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from .models import ControlEstancia,SalaEstancia,RegistroInfantil
-from .sedes_estancias import controles,puede_gestionar,estado_recepcion
+from .sedes_estancias import controles,puede_gestionar,estado_recepcion,cupos_pendientes
 from .infantiles import personal
 
 
@@ -60,6 +60,7 @@ def panel(request):
         registros=registros.filter(solicitud__tramite__in=tramites_usuario(request.user))
     matricula=registros.filter(estado='Inscrito').count()
     return render(request,'ventanilla/estancias_panel.html',dict(controles=sedes,control=control,gestionar=gestionar,
+        cupos_pendientes=cupos_pendientes(request.user).count(),
         formulario=form,salas_form=salas,salas=control.salas.all() if control else [],
         registros=Paginator(registros.order_by('-pk'),25).get_page(request.GET.get('pagina')),matricula=matricula,
         recepcion=estado_recepcion(control.sede) if control else (False,'No hay una estancia asignada. Solicita a coordinación que configure tu acceso.')))

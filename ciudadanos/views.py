@@ -48,7 +48,9 @@ def inicio(request):
     consulta = request.GET.get('q', '').strip()
     filtro = _texto_busqueda(consulta)
     tramites_por_nombre = {}
-    for tramite in Tramite.objects.only('nombre', 'es_cita_medica').order_by('-es_cita_medica', 'pk'):
+    from .sedes_estancias import recepcion_abierta
+    for tramite in Tramite.objects.only('nombre', 'es_cita_medica','servicio_estancia').order_by('-es_cita_medica', 'pk'):
+        tramite.recepcion_pausada=bool(tramite.servicio_estancia) and not recepcion_abierta(tramite)
         tramites_por_nombre.setdefault(_texto_busqueda(tramite.nombre), tramite)
     servicios = []
     for area, descripcion, nombres in SERVICIOS_DIF:
@@ -557,6 +559,10 @@ def panel_funcionario(request):
     from .agenda_servicio_social import autorizado as autorizado_social
     contexto['tramites_servicio_social'] = [t for t in Tramite.objects.filter(es_servicio_social=True)
                                            if autorizado_social(request.user, t)]
+    if infantiles.personal(request.user):
+        from .sedes_estancias import cupos_pendientes,puede_gestionar
+        contexto['estancias_cupos_pendientes']=cupos_pendientes(request.user).count()
+        contexto['gestionar_cupos_estancias']=puede_gestionar(request.user)
     return render(request, 'ventanilla/panel_funcionario.html', contexto)
 
 @user_passes_test(puede_abrir_panel, login_url='login_funcionario')

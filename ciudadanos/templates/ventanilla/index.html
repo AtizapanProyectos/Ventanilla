@@ -78,7 +78,7 @@
         </summary>
         <div class="cat-content">
           {% for tramite in servicio.tramites %}
-            <a href="{% url 'iniciar_tramite' tramite.pk %}" class="tramite-link">{{ tramite.nombre }} →</a>
+            {% if tramite.recepcion_pausada %}<span class="tramite-link" aria-disabled="true">{{ tramite.nombre }} · Temporalmente suspendido por disponibilidad de cupos</span>{% else %}<a href="{% url 'iniciar_tramite' tramite.pk %}" class="tramite-link">{{ tramite.nombre }} →</a>{% endif %}
           {% empty %}
             <span>Próximamente</span>
           {% endfor %}

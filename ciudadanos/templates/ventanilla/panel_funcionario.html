@@ -132,6 +132,7 @@
 
 <div class="panel-wrap">
     {% if perms.ciudadanos.atender_estancias %}<p><a class="back-link" href="{% url 'panel_estancias' %}">Estancias Infantiles · matrícula y cupos</a></p>{% endif %}
+    {% if estancias_cupos_pendientes %}<section class="section-box" role="status"><h2 class="section-title">{% if gestionar_cupos_estancias %}Recuerda cargar tus cupos de Inscripción a Estancias Infantiles{% else %}Cupos de Estancias Infantiles pendientes de confirmar{% endif %}</h2><p>Falta confirmar el concentrado por sala de {{ estancias_cupos_pendientes }} estancia{{ estancias_cupos_pendientes|pluralize:'s' }}. El mismo cuadro controla la disponibilidad de Cita e Inscripción a Estancias Infantiles.</p>{% if gestionar_cupos_estancias %}<p><a class="back-link" href="{% url 'panel_estancias' %}#cargar-cupos">Cargar cupos por sala</a></p>{% else %}<p>Coordinación cargará el concentrado actualizado. Tu acceso conserva los permisos de consulta.</p>{% endif %}</section>{% endif %}
 
     <div class="panel-header">
         <div>
