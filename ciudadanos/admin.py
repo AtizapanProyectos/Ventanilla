@@ -494,3 +494,11 @@ class ControlEstanciaAdmin(admin.ModelAdmin):
     list_display=('sede','cupos_confirmados','recepcion_pausada','actualizado')
     readonly_fields=('actualizado',)
     inlines=(SalaEstanciaInline,)
+
+
+@admin.register(SeguimientoAdultoMayor)
+class SeguimientoAdultoMayorAdmin(admin.ModelAdmin):
+    list_display=('registro','funcionario','creado','estado_anterior','estado_nuevo')
+    readonly_fields=tuple(f.name for f in SeguimientoAdultoMayor._meta.fields)
+    def has_add_permission(self,request):return False
+    def has_delete_permission(self,request,obj=None):return False

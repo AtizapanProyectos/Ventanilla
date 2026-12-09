@@ -69,19 +69,24 @@ def admite_solicitud_sin_asignar(fecha, hora, sede):
         for c in solicitudes_sin_asignar(fecha, fecha))
 
 
-def abogados_disponibles(fecha, hora, sede):
-    if fecha.weekday() >= 5 or bloqueado(fecha, sede):
+def bloqueo_juridico(fecha,sede):
+    from .models import BloqueoAdultoMayor
+    return BloqueoAdultoMayor.objects.filter(sede=sede,desde__lte=fecha,hasta__gte=fecha,tramite__es_adulto_mayor=True).exists()
+
+
+def abogados_disponibles(fecha, hora, sede, excluir=None):
+    if fecha.weekday() >= 5 or bloqueado(fecha, sede) or bloqueo_juridico(fecha,sede):
         return []
     inicio = datetime.combine(fecha, hora)
     fin = inicio + timedelta(minutes=50)
     if any(datetime.combine(fecha, c.hora) < fin and datetime.combine(fecha, c.hora) + timedelta(minutes=50) > inicio
-           for c in solicitudes_sin_asignar(fecha, fecha)):
+           for c in solicitudes_sin_asignar(fecha, fecha).exclude(pk=excluir)):
         return []
     personal = []
     for usuario in personal_juridico():
         if bloqueado(fecha, sede, usuario):
             continue
-        citas = Cita.objects.filter(funcionario=usuario, fecha=fecha).exclude(estado__in=('Cancelada', 'Reprogramada'))
+        citas = Cita.objects.filter(funcionario=usuario, fecha=fecha).exclude(pk=excluir).exclude(estado__in=('Cancelada', 'Reprogramada'))
         if not any(datetime.combine(fecha, c.hora) < fin and datetime.combine(fecha, c.hora) + timedelta(minutes=50) > inicio for c in citas):
             personal.append(usuario)
     return personal
@@ -101,7 +106,7 @@ def disponibilidad_juridica(sede,desde,hasta):
     def disponibles(fecha,hora):
         inicio=datetime.combine(fecha,hora);fin=inicio+timedelta(minutes=50)
         resultado=[]
-        if fecha.weekday()>=5:
+        if fecha.weekday()>=5 or bloqueo_juridico(fecha,sede):
             return resultado
         if any(datetime.combine(fecha,h)<fin and datetime.combine(fecha,h)+timedelta(minutes=50)>inicio
                for h in pendientes[fecha]):

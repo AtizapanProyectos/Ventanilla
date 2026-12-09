@@ -7,11 +7,14 @@ from ciudadanos import agenda_servicio_social
 from ciudadanos import inasistencia_socio
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
 from ciudadanos import estancias_panel
+from ciudadanos import agenda_adulto_mayor
 
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path('funcionario/adultos-mayores/horarios/',agenda_adulto_mayor.horarios,name='horarios_adulto_mayor'),
+    path('funcionario/adultos-mayores/cita/<int:pk>/reprogramar/',agenda_adulto_mayor.reprogramar,name='reprogramar_adulto_mayor'),
     path('funcionario/estancias/',estancias_panel.panel,name='panel_estancias'),
     path("comunitarios/reserva/<int:pk>/", comunitarios.detalle, name="cdc_detalle"),
     path("comunitarios/asistencia/", comunitarios.asistencia, name="cdc_asistencia"),

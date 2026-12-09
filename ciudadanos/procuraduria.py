@@ -351,6 +351,9 @@ def _turnos(tramite, sede, fecha):
     from .agenda_comunitaria import bloqueado, cupo_diario
     if bloqueado(fecha, sede) or not cupo_diario(sede, fecha):
         return
+    if tramite.es_adulto_mayor:
+        from .agenda_comunitaria import bloqueo_juridico
+        if bloqueo_juridico(fecha,sede):return
     for horario in HorarioSocial.objects.filter(tramite=tramite, sede=sede, dia=fecha.weekday()):
         if not horario.duracion:
             continue

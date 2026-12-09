@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from .agenda_comunitaria import (abogados_disponibles, disponibilidad_juridica, personal_juridico,
                                 admite_solicitud_sin_asignar, bloqueado)
 from .comunitarios_forms import AdultoMayorForm, RIESGOS
-from .models import Cita, Ciudadano, SedeSocial, Solicitud, SolicitudAdultoMayor, Tramite
+from .models import Cita, Ciudadano, SedeSocial, Solicitud, SolicitudAdultoMayor, Tramite,SeguimientoAdultoMayor
 from .procuraduria import _turnos, domicilio
 from .social_forms import datos_cuenta, serializable
 
@@ -53,7 +53,8 @@ def iniciar(request, tramite):
     }
     if previa:
         for nombre in ('nombre_solicitante','nacimiento_solicitante','telefono','correo','domicilio','solicitante','nombre_adulto','parentesco'):
-            inicial[nombre] = previa.datos.get(nombre, inicial.get(nombre))
+            if not inicial.get(nombre):
+                inicial[nombre] = previa.datos.get(nombre, inicial.get(nombre))
     formulario = AdultoMayorForm(request.POST if request.method=='POST' else None,initial=inicial)
     if request.method=='POST' and formulario.is_valid():
         with transaction.atomic():
@@ -149,10 +150,12 @@ def detalle(request,pk):
     formulario=forms.Form(request.POST if request.method=='POST' else None)
     formulario.fields['estado']=forms.ChoiceField(label='Estado de la cita',choices=[
         ('Pendiente','Pendiente de confirmación'),('Programada','Confirmada'),('Atendida','Atendida'),
-        ('Cancelada','Cancelada'),('Reprogramada','Reprogramada'),('No asistió','No asistió'),
+        ('Cancelada','Cancelada'),('No asistió','No asistió'),
         ('Valoración','Pendiente de valoración jurídica')],initial=cita.estado if cita else 'Pendiente')
     formulario.fields['notas_personal']=forms.CharField(label='Bitácora y notas de valoración jurídica',required=False,
         initial=registro.notas_personal,widget=forms.Textarea(attrs={'rows':5}))
+    if cita and cita.estado=='Reprogramada':
+        formulario.fields['estado'].choices=[*formulario.fields['estado'].choices,('Reprogramada','Reprogramada')]
     error=''
     if request.method=='POST':
         if not es_personal or not cita:
@@ -161,6 +164,7 @@ def detalle(request,pk):
             with transaction.atomic():
                 registro=SolicitudAdultoMayor.objects.select_for_update().get(pk=registro.pk)
                 cita=Cita.objects.select_for_update().get(pk=cita.pk)
+                anterior=cita.estado
                 estado=formulario.cleaned_data['estado']
                 requiere_valoracion=estado=='Valoración'
                 if requiere_valoracion:
@@ -191,6 +195,9 @@ def detalle(request,pk):
                         registro.datos={**registro.datos,'servicio_atencion':'asesoria'}
                     registro.notas_personal=formulario.cleaned_data['notas_personal']
                     registro.save(update_fields=['estado','requiere_valoracion','datos','notas_personal','actualizado'])
+                    SeguimientoAdultoMayor.objects.create(registro=registro,funcionario=request.user,
+                        estado_anterior=anterior,estado_nuevo=registro.estado,comentario=formulario.cleaned_data['notas_personal'],
+                        datos={'fecha':cita.fecha.isoformat(),'hora':cita.hora.isoformat(),'folio':cita.folio_cita})
                     return redirect('adulto_detalle',pk)
     campos=AdultoMayorForm().fields
     def dato_visible(nombre):

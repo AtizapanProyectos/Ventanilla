@@ -8,4 +8,14 @@ if (adultoForm) {
     });
     tipo.addEventListener('change', actualizar);
     actualizar();
+    const solicitante = adultoForm.querySelector('[name="solicitante"]');
+    const actualizarPersona = () => ['nombre_adulto', 'parentesco'].forEach(nombre => {
+        const campo = adultoForm.querySelector('[name="' + nombre + '"]');
+        if (!campo) return;
+        const otraPersona = solicitante.value !== 'Persona adulta mayor';
+        campo.closest('.dif-field').hidden = !otraPersona;
+        campo.required = otraPersona;
+    });
+    solicitante.addEventListener('change', actualizarPersona);
+    actualizarPersona();
 }

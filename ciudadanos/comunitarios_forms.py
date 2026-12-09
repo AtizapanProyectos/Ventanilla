@@ -120,9 +120,9 @@ class AdultoMayorForm(forms.Form):
     domicilio = forms.CharField(label='Domicilio o municipio de residencia', max_length=400)
     solicitante = forms.ChoiceField(label='¿Quién solicita la cita?', choices=[(v, v) for v in ('Persona adulta mayor', 'Familiar o persona cuidadora', 'Representante o persona de apoyo', 'Institución o autoridad solicitante')])
     nombre_adulto = forms.CharField(label='Nombre de la persona adulta mayor', max_length=250, required=False)
-    parentesco = forms.CharField(label='Relación o parentesco', max_length=150, required=False)
+    parentesco = forms.ChoiceField(label='Relación o parentesco', required=False,choices=[('', 'Selecciona'),*((v,v) for v in ('Cónyuge o pareja','Hija','Hijo','Nieta','Nieto','Hermana','Hermano','Familiar','Tutor o tutora','Persona cuidadora','Representante legal','Otro'))])
     conocimiento = forms.ChoiceField(label='¿La persona adulta mayor tiene conocimiento y está de acuerdo?', choices=[('', 'Selecciona'), ('Sí', 'Sí'), ('No', 'No'), ('Lo desconozco', 'Lo desconozco')])
-    servicio = forms.ChoiceField(label='Servicio solicitado', choices=[('asesoria', 'Asesoría jurídica'), ('convenio', 'Orientación para convenio de buenos cuidados, apoyo y mutuo respeto')])
+    servicio = forms.ChoiceField(label='Servicio solicitado', choices=[('asesoria', 'Asesoría jurídica'), ('orientacion', 'Orientación')])
     motivo = forms.CharField(label='Motivo de la atención y descripción breve del asunto', max_length=5000, widget=forms.Textarea(attrs={'rows': 4}))
     personas = forms.CharField(label='Personas involucradas o familiares que desean participar y su parentesco', max_length=3000, required=False, widget=forms.Textarea(attrs={'rows': 3}))
     procedimiento = forms.CharField(label='Procedimiento judicial o administrativo, autoridad y número de expediente (si existen)', max_length=3000, required=False, widget=forms.Textarea(attrs={'rows': 3}))
@@ -132,6 +132,8 @@ class AdultoMayorForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.data.get('servicio')=='convenio' or self.initial.get('servicio')=='convenio':
+            self.fields['servicio'].choices=[*self.fields['servicio'].choices,('convenio','Orientación para convenio de buenos cuidados, apoyo y mutuo respeto')]
         for nombre, etiqueta, opciones, _ in RIESGOS:
             self.fields[nombre] = forms.ChoiceField(label=etiqueta, choices=[('', 'Selecciona'), *((v, v) for v in opciones)], required=False)
 

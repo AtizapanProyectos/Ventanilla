@@ -836,6 +836,37 @@ class SolicitudAdultoMayor(models.Model):
     actualizado = models.DateTimeField(auto_now=True)
 
 
+class SeguimientoAdultoMayor(models.Model):
+    registro=models.ForeignKey(SolicitudAdultoMayor,on_delete=models.CASCADE,related_name='seguimientos')
+    funcionario=models.ForeignKey(Ciudadano,on_delete=models.SET_NULL,null=True)
+    creado=models.DateTimeField(auto_now_add=True)
+    estado_anterior=models.CharField(max_length=40)
+    estado_nuevo=models.CharField(max_length=40)
+    comentario=models.TextField(blank=True)
+    datos=models.JSONField(default=dict)
+
+    class Meta:
+        ordering=('creado','pk')
+        verbose_name='seguimiento de Adulto Mayor'
+        verbose_name_plural='bitácora de Adulto Mayor'
+
+
+class BloqueoAdultoMayor(models.Model):
+    tramite=models.ForeignKey(Tramite,on_delete=models.CASCADE)
+    sede=models.ForeignKey(SedeSocial,on_delete=models.CASCADE)
+    desde=models.DateField()
+    hasta=models.DateField()
+    motivo=models.CharField(max_length=200)
+
+    def clean(self):
+        if self.desde and self.hasta and self.hasta<self.desde:
+            raise ValidationError('La fecha final debe ser igual o posterior a la inicial.')
+
+    class Meta:
+        verbose_name='bloqueo de Adulto Mayor'
+        verbose_name_plural='bloqueos de Adulto Mayor'
+
+
 class ActividadComunitaria(models.Model):
     CATEGORIAS = [('taller', 'Taller'), ('capacitacion', 'Capacitación'), ('actividad', 'Actividad')]
     nombre = models.CharField(max_length=160)
