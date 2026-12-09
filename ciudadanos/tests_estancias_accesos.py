@@ -103,3 +103,10 @@ class EstanciasAccesosTests(TestCase):
             self.assertContains(respuesta,'Esta sala ya no tiene espacios disponibles')
             generar.assert_not_called()
         r.refresh_from_db();self.assertNotEqual(r.estado,'Inscrito')
+
+    def test_revocar_un_tramite_tambien_oculta_sus_registros_del_panel(self):
+        self.client.force_login(self.veronica)
+        url=reverse('panel_estancias')+'?control='+str(self.ca.pk)
+        self.assertContains(self.client.get(url),'TRAM-EST-PRUEBA-0')
+        self.veronica.asignaciones_operativas.filter(tramite=self.t).delete()
+        self.assertNotContains(self.client.get(url),'TRAM-EST-PRUEBA-0')

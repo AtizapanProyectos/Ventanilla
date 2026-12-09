@@ -55,6 +55,9 @@ def panel(request):
                 messages.success(request,'Cuadro de cupos actualizado. Las nuevas inscripciones se sumarán automáticamente a la matrícula.')
                 return redirect(request.path+'?control='+str(control.pk))
     registros=RegistroInfantil.objects.filter(sede=control.sede).select_related('solicitud__persona_social','solicitud__ciudadano','solicitud__tramite','sala') if control else RegistroInfantil.objects.none()
+    from .asignaciones import restringido,tramites_usuario
+    if restringido(request.user):
+        registros=registros.filter(solicitud__tramite__in=tramites_usuario(request.user))
     matricula=registros.filter(estado='Inscrito').count()
     return render(request,'ventanilla/estancias_panel.html',dict(controles=sedes,control=control,gestionar=gestionar,
         formulario=form,salas_form=salas,salas=control.salas.all() if control else [],
