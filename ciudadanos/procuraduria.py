@@ -371,6 +371,10 @@ def agenda(request, pk):
         if solicitud.tramite.servicio_estancia:
             return redirect('infantil_detalle', solicitud.pk)
         return redirect('social_ticket', solicitud.cita.pk)
+    if solicitud.tramite.servicio_estancia:
+        from .sedes_estancias import estado_recepcion
+        if not estado_recepcion(solicitud.registro_infantil.sede)[0]:
+            return render(request,'ventanilla/estancias_pausadas.html',{'tramite':solicitud.tramite})
     if solicitud.estado != 'Aprobado' or not apta(solicitud):
         if solicitud.tramite.servicio_estancia:
             return redirect('infantil_detalle', solicitud.pk)
@@ -395,6 +399,11 @@ def agenda(request, pk):
             with transaction.atomic():
                 # El bloqueo de sede serializa reservas y cambios de cupo en espacios ya creados.
                 sede = SedeSocial.objects.select_for_update().get(pk=sede.pk)
+                if solicitud.tramite.servicio_estancia:
+                    from .models import ControlEstancia
+                    ControlEstancia.objects.select_for_update().filter(sede=sede).first()
+                    if not estado_recepcion(sede)[0]:
+                        return render(request,'ventanilla/estancias_pausadas.html',{'tramite':solicitud.tramite})
                 solicitud = Solicitud.objects.select_for_update().get(pk=pk)
                 requiere_tutor=primera_con_tutor(solicitud,fecha)
                 tutor_form=TutorPrimeraCitaForm(request.POST) if requiere_tutor else None

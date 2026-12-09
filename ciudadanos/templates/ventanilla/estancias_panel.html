@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/citas.css' %}"><link rel="stylesheet" href="{% static 'css/estancias-panel.css' %}">
+<main class="dif-shell estancias-panel">
+  <a class="dif-back" href="{% url 'panel_funcionario' %}">← Panel de funcionarios</a>
+  <header class="estancias-heading"><div><h1>Estancias Infantiles</h1><p>Matrícula, salas y recepción de nuevas solicitudes.</p></div><img src="{% static 'assets/DIF.png' %}" alt="Sistema Municipal DIF"></header>
+  {% for mensaje in messages %}<p class="dif-card" role="status">{{ mensaje }}</p>{% endfor %}
+  <section class="dif-card">
+    <form method="get" class="estancias-selector"><div><label for="control">Estancia</label><select id="control" name="control">{% for c in controles %}<option value="{{ c.pk }}"{% if c.pk == control.pk %} selected{% endif %}>{{ c.sede.nombre }}</option>{% endfor %}</select></div><button class="dif-secondary">Consultar estancia</button></form>
+    {% if control %}<p>{{ control.sede.direccion }}</p><p class="estancias-status"><strong>{% if recepcion.0 %}Recepción abierta{% else %}Recepción pausada{% endif %}</strong>{% if recepcion.1 %} · {{ recepcion.1 }}{% endif %}</p>
+    <p>{% if gestionar %}Acceso de coordinación · gestión de cupos y solicitudes.{% else %}Acceso de consulta · puedes revisar la información sin modificarla.{% endif %}</p>
+    {% if not control.cupos_confirmados %}<p>Disponibilidad pendiente de confirmar con el cuadro actualizado de Lesly Gil. No se muestran cifras estimadas.</p>{% endif %}
+    <h2>Disponibilidad por sala</h2>
+    <div class="estancias-table"><table><thead><tr><th>Sala</th><th>Capacidad</th><th>Matrícula</th><th>Disponibles</th></tr></thead><tbody>{% for sala in salas %}<tr><th scope="row">{{ sala.nombre }}</th><td>{{ sala.capacidad }}</td><td>{{ sala.matricula }}</td><td>{% if control.cupos_confirmados %}{{ sala.disponibles }}{% else %}Por confirmar{% endif %}</td></tr>{% empty %}<tr><td colspan="4">Aún no se ha capturado el cuadro de salas.</td></tr>{% endfor %}</tbody></table></div>
+    <p>Con cupos confirmados, la recepción de esta estancia se pausa automáticamente cuando quedan dos lugares o menos. Los expedientes y citas existentes siguen disponibles.</p>
+    {% else %}<p>{{ recepcion.1 }}</p>{% endif %}
+  </section>
+  {% if gestionar and control %}<section class="dif-card"><h2>Actualizar cuadro de cupos</h2><p>Captura la capacidad y la matrícula previa de cada sala. Las inscripciones que se generen después en esta plataforma se sumarán automáticamente.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="control" value="{{ control.pk }}">{{ formulario.non_field_errors }}
+      <div class="estancias-checks">{% for campo in formulario %}<div>{{ campo }} {{ campo.label_tag }}{{ campo.errors }}</div>{% endfor %}</div>
+      {{ salas_form.management_form }}{{ salas_form.non_form_errors }}
+      {% for fila in salas_form %}<fieldset class="estancias-room"><legend>{% if fila.instance.pk %}{{ fila.instance.nombre }}{% else %}Agregar sala{% endif %}</legend>{{ fila.non_field_errors }}<div class="dif-fields">{% for campo in fila %}{% if campo.is_hidden %}{{ campo }}{% else %}<div class="dif-field">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}</div>{% endif %}{% endfor %}</div></fieldset>{% endfor %}
+      <button class="btn-solid">Guardar cupos y recepción</button>
+    </form>
+    <details class="estancias-global"><summary>Recepción de todas las estancias</summary><p>Puedes pausar nuevas solicitudes en el portal. Reabrir conserva la pausa automática de las estancias con dos lugares o menos.</p><form method="post">{% csrf_token %}<input type="hidden" name="control" value="{{ control.pk }}"><div class="dif-actions"><button class="dif-secondary" name="accion" value="pausar_todas">Pausar todas las estancias</button><button class="dif-secondary" name="accion" value="abrir_todas">Reabrir recepción</button></div></form></details>
+  </section>{% endif %}
+  <section class="dif-card"><h2>Matrícula y solicitudes</h2><p>{{ matricula }} inscripciones finalizadas en esta plataforma. La matrícula total por sala incluye también la reportada por coordinación.</p><div class="estancias-table"><table><thead><tr><th>Menor</th><th>Trámite y folio</th><th>Sala</th><th>Estado</th><th>Expediente</th></tr></thead><tbody>{% for r in registros %}<tr><th scope="row">{{ r.solicitud.persona_social.nombre }}</th><td>{{ r.solicitud.tramite.nombre }}<br>{{ r.solicitud.folio }}</td><td>{{ r.sala.nombre|default:r.grupo|default:'Por asignar' }}</td><td>{{ r.get_estado_display }}</td><td><a href="{% url 'infantil_detalle' r.solicitud_id %}">Consultar</a></td></tr>{% empty %}<tr><td colspan="5">No hay registros en esta estancia.</td></tr>{% endfor %}</tbody></table></div>
+  {% if registros.has_other_pages %}<nav aria-label="Páginas de expedientes">{% if registros.has_previous %}<a href="?control={{ control.pk }}&pagina={{ registros.previous_page_number }}">Anterior</a>{% endif %} <span>Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span> {% if registros.has_next %}<a href="?control={{ control.pk }}&pagina={{ registros.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}</section>
+</main>{% endblock %}

@@ -528,6 +528,10 @@ def panel_funcionario(request):
     ids_sede=filtrar_solicitudes(request.user,Solicitud.objects.all()).values('pk')
     todas_las_solicitudes=filtrar_solicitudes(request.user,todas_las_solicitudes)
     todas_las_citas=todas_las_citas.filter(~Q(tramite__servicio_procuraduria='socioeconomico')|Q(solicitud_id__in=ids_sede))
+    from .sedes_estancias import filtrar_solicitudes as filtrar_estancias
+    ids_estancias=filtrar_estancias(request.user,Solicitud.objects.all()).values('pk')
+    todas_las_solicitudes=filtrar_estancias(request.user,todas_las_solicitudes)
+    todas_las_citas=todas_las_citas.filter(~Q(tramite__servicio_estancia__in=('cita','inscripcion'))|Q(solicitud_id__in=ids_estancias))
 
     citas_hoy = todas_las_citas.filter(fecha=hoy)
     citas_futuras = todas_las_citas.filter(fecha__gt=hoy)

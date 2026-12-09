@@ -131,6 +131,7 @@
 </style>
 
 <div class="panel-wrap">
+    {% if perms.ciudadanos.atender_estancias %}<p><a class="back-link" href="{% url 'panel_estancias' %}">Estancias Infantiles · matrícula y cupos</a></p>{% endif %}
 
     <div class="panel-header">
         <div>

@@ -6,11 +6,13 @@ from ciudadanos import agenda_medica
 from ciudadanos import agenda_servicio_social
 from ciudadanos import inasistencia_socio
 from ciudadanos import comunitarios, adultos_mayores, infantiles, panel_clinico, proveedores, procuraduria, servicio_social, views
+from ciudadanos import estancias_panel
 
 from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path('funcionario/estancias/',estancias_panel.panel,name='panel_estancias'),
     path("comunitarios/reserva/<int:pk>/", comunitarios.detalle, name="cdc_detalle"),
     path("comunitarios/asistencia/", comunitarios.asistencia, name="cdc_asistencia"),
     path('estancias/solicitud/<int:pk>/', infantiles.detalle, name='infantil_detalle'),

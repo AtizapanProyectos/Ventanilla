@@ -37,6 +37,7 @@ def personal(user):
 @login_required(login_url='iniciar_sesion')
 @never_cache
 def iniciar(request, tramite, registro=None):
+    from .sedes_estancias import estado_recepcion
     personas = request.user.personas_sociales.exclude(clave='titular')
     seleccion = request.POST.get('persona') or request.GET.get('persona') or 'nueva'
     persona = registro.solicitud.persona_social if registro else None
@@ -53,6 +54,11 @@ def iniciar(request, tramite, registro=None):
         inicial.update(registro.datos, sede=registro.sede_id)
     instancia = registro or RegistroInfantil()
     formulario = InfantilForm(request.POST if request.method == 'POST' else None, initial=inicial, tramite=tramite)
+    if registro is None:
+        abiertas=[s.pk for s in formulario.fields['sede'].queryset if estado_recepcion(s)[0]]
+        formulario.fields['sede'].queryset=formulario.fields['sede'].queryset.filter(pk__in=abiertas)
+        if not abiertas:
+            return render(request,'ventanilla/estancias_pausadas.html',{'tramite':tramite})
     contactos = ContactosFormSet(request.POST if request.method == 'POST' else None, request.FILES or None,
                                 instance=instancia, prefix='contactos') if tramite.servicio_estancia == 'inscripcion' else None
     error = ''
@@ -63,6 +69,11 @@ def iniciar(request, tramite, registro=None):
         datos.update(nombre_responsable=f'{request.user.nombre} {request.user.apellidos}'.strip(), curp_responsable=request.user.pk)
         with transaction.atomic():
             Ciudadano.objects.select_for_update().get(pk=request.user.pk)
+            if registro is None:
+                from .models import ControlEstancia
+                ControlEstancia.objects.select_for_update().filter(sede=sede).first()
+                if not estado_recepcion(sede)[0]:
+                    return render(request,'ventanilla/estancias_pausadas.html',{'tramite':tramite})
             if registro:
                 registro = RegistroInfantil.objects.select_for_update().get(pk=registro.pk)
                 if registro.estado == 'Inscrito':
@@ -109,6 +120,13 @@ def iniciar(request, tramite, registro=None):
 def detalle(request, pk):
     registro = get_object_or_404(RegistroInfantil.objects.select_related('solicitud__tramite','solicitud__persona_social','sede'), solicitud_id=pk)
     es_personal = personal(request.user)
+    from .asignaciones import restringido
+    from django.db.models import Q
+    def accion_disponible(bandera):
+        return es_personal and (request.user.is_superuser or not restringido(request.user) or request.user.asignaciones_operativas.filter(
+            Q(tramite=registro.solicitud.tramite)|Q(area_id=registro.solicitud.tramite.direccion_id),
+            activa=True,puede_consultar=True,**{bandera:True}).exists())
+    puede_editar=accion_disponible('puede_capturar')
     if registro.solicitud.ciudadano_id != request.user.pk and not es_personal:
         raise Http404
     if request.GET.get('editar') and registro.solicitud.ciudadano_id == request.user.pk and registro.estado != 'Inscrito':
@@ -124,13 +142,19 @@ def detalle(request, pk):
             formulario.fields.pop('grupo')
             formulario.fields.pop('titular_sala')
     if es_personal and registro.solicitud.tramite.servicio_estancia == 'inscripcion':
+        from .models import SalaEstancia
+        if registro.estado != 'Inscrito' and hasattr(registro.sede,'control_estancia') and registro.sede.control_estancia.cupos_confirmados:
+            formulario.fields['sala']=forms.ModelChoiceField(label='Sala de la estancia',queryset=SalaEstancia.objects.filter(control__sede=registro.sede),initial=registro.sala_id)
         for tipo, etiqueta in FormatoEstancia._meta.get_field('tipo').choices:
             formulario.fields[tipo] = forms.FileField(label=f'{etiqueta} · copia firmada en PDF', required=False, validators=[validar_formato_pdf])
     error = ''
     if request.method == 'POST':
-        if not es_personal:
+        bandera='puede_finalizar' if request.POST.get('accion') in ('inscribir','atender') else 'puede_validar' if request.POST.get('accion')=='corregir' else 'puede_capturar'
+        if not accion_disponible(bandera):
             raise PermissionDenied
         with transaction.atomic():
+            from .models import ControlEstancia
+            ControlEstancia.objects.select_for_update().filter(sede=registro.sede).first()
             registro = RegistroInfantil.objects.select_for_update().get(pk=registro.pk)
             cita = getattr(registro.solicitud, 'cita', None)
             if registro.estado == 'Inscrito':
@@ -151,6 +175,9 @@ def detalle(request, pk):
             if formulario.is_valid():
                 datos = formulario.cleaned_data
                 registro.grupo = datos.get('grupo', registro.grupo)
+                if datos.get('sala'):
+                    registro.sala=datos['sala']
+                    registro.grupo=registro.sala.nombre
                 registro.titular_sala = datos.get('titular_sala', registro.titular_sala)
                 registro.observaciones, registro.funcionario = datos['observaciones'], request.user
                 for tipo, _ in FormatoEstancia._meta.get_field('tipo').choices:
@@ -167,7 +194,9 @@ def detalle(request, pk):
                     elif accion == 'inscribir':
                         if registro.solicitud.tramite.servicio_estancia != 'inscripcion':
                             raise PermissionDenied
-                        if not registro.grupo or not registro.titular_sala:
+                        if registro.sala_id and registro.sala.disponibles < 1:
+                            error='Esta sala ya no tiene espacios disponibles. Selecciona otra sala con cupo.'
+                        elif not registro.grupo or not registro.titular_sala:
                             error = 'Completa grupo y titular de sala antes de finalizar la inscripción.'
                         elif registro.contactos.filter(foto__isnull=True).exists():
                             error = 'Completa las fotografías de las personas autorizadas antes de finalizar la inscripción.'
@@ -210,7 +239,7 @@ def detalle(request, pk):
         ('Sí' if valor else 'No') if isinstance(valor,bool) else registro.solicitud.persona_social.fecha_nacimiento.strftime('%d/%m/%Y') if clave=='fecha_nacimiento' else valor)
         for clave,valor in registro.datos.items() if valor is not None and valor!='']
     return render(request, 'ventanilla/infantil_detalle.html', {
-        'registro':registro,'solicitud':registro.solicitud,'es_personal':es_personal,'formulario':formulario,'error':error,
+        'registro':registro,'solicitud':registro.solicitud,'es_personal':es_personal,'puede_editar':puede_editar,'formulario':formulario,'error':error,
         'formatos':FormatoEstancia.objects.defer('contenido').order_by('pk'),
         'documentos':registro.documentos.defer('contenido').all(),
         'datos_vista':datos_vista,

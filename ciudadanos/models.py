@@ -726,6 +726,7 @@ class BloqueoAgenda(models.Model):
 
 
 class RegistroInfantil(models.Model):
+    sala = models.ForeignKey('SalaEstancia', on_delete=models.SET_NULL, null=True, blank=True, related_name='inscripciones')
     solicitud = models.OneToOneField(Solicitud, on_delete=models.CASCADE, related_name='registro_infantil')
     datos = models.JSONField(default=dict)
     sede = models.ForeignKey(SedeSocial, on_delete=models.CASCADE)
@@ -737,6 +738,50 @@ class RegistroInfantil(models.Model):
     funcionario = models.ForeignKey(Ciudadano, on_delete=models.SET_NULL, null=True, blank=True)
     expediente_pdf = models.BinaryField(null=True, blank=True)
     expediente_word = models.BinaryField(null=True, blank=True)
+
+
+class ControlEstancia(models.Model):
+    sede = models.OneToOneField(SedeSocial,on_delete=models.CASCADE,related_name='control_estancia')
+    cupos_confirmados = models.BooleanField('Cuadro de cupos confirmado por coordinación',default=False)
+    recepcion_pausada = models.BooleanField('Pausar nuevas solicitudes',default=False)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return str(self.sede)
+
+    class Meta:
+        verbose_name='control de estancia'
+        verbose_name_plural='control de estancias'
+
+
+class SalaEstancia(models.Model):
+    control = models.ForeignKey(ControlEstancia,on_delete=models.CASCADE,related_name='salas')
+    nombre = models.CharField(max_length=100)
+    capacidad = models.PositiveSmallIntegerField('Capacidad total')
+    matricula_reportada = models.PositiveSmallIntegerField('Matrícula previa al registro de esta sala en plataforma',default=0,
+        help_text='No incluir las inscripciones que se generen después en esta plataforma; se suman automáticamente.')
+    actualizado = models.DateTimeField(auto_now=True)
+
+    @property
+    def matricula(self):
+        return self.matricula_reportada+self.inscripciones.filter(estado='Inscrito').count()
+
+    @property
+    def disponibles(self):
+        return max(0,self.capacidad-self.matricula)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.capacidad is not None and self.matricula_reportada is not None and self.capacidad < self.matricula_reportada+(self.inscripciones.filter(estado='Inscrito').count() if self.pk else 0):
+            raise ValidationError('La capacidad no puede ser menor que la matrícula registrada.')
+
+    def __str__(self):
+        return f'{self.control.sede} · {self.nombre}'
+
+    class Meta:
+        verbose_name='sala de estancia'
+        verbose_name_plural='salas y cupos de estancias'
+        constraints=[models.UniqueConstraint(fields=('control','nombre'),name='sala_estancia_nombre_unico')]
 
 
 class ContactoInfantil(models.Model):
@@ -864,7 +909,8 @@ class AsignacionFuncionario(models.Model):
     area = models.ForeignKey(Direccion, on_delete=models.CASCADE, null=True, blank=True)
     tramite = models.ForeignKey(Tramite, on_delete=models.CASCADE, null=True, blank=True)
     activa = models.BooleanField(default=True)
-    todas_las_sedes = models.BooleanField('Ver todas las sedes de Estudio Socioeconómico', default=False)
+    todas_las_sedes = models.BooleanField('Ver todas las sedes del trámite asignado', default=False)
+    puede_gestionar_cupos = models.BooleanField('Gestionar cupos y pausar recepción de estancias', default=False)
     sedes = models.ManyToManyField('SedeSocial', blank=True, related_name='asignaciones_funcionarios')
     puede_consultar = models.BooleanField('Consultar expedientes y citas', default=True)
     puede_validar = models.BooleanField('Validar documentos y confirmar lugares', default=True)

@@ -16,7 +16,7 @@ class EntregaDiciembreTests(TestCase):
         self.cita=Tramite.objects.get(servicio_estancia='cita')
 
     def test_asignacion_efectiva_revocable_y_ambito_directo(self):
-        a=AsignacionFuncionario.objects.create(usuario=self.staff,tramite=self.alta)
+        a=AsignacionFuncionario.objects.create(usuario=self.staff,tramite=self.alta,todas_las_sedes=True)
         self.assertTrue(self.staff.has_perm('ciudadanos.atender_estancias'))
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get('/admin/').status_code,403)

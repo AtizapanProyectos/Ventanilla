@@ -469,7 +469,7 @@ class AsignacionFuncionarioAdmin(admin.ModelAdmin):
     filter_horizontal = ('permisos_personalizados','sedes')
     fieldsets = (
         ('Funcionario y ámbito', {'fields': ('usuario','area','tramite','activa')}),
-        ('Sedes de Estudio Socioeconómico', {'fields':('todas_las_sedes','sedes'),
+        ('Sedes de Estudio Socioeconómico y Estancias Infantiles', {'fields':('todas_las_sedes','sedes','puede_gestionar_cupos'),
           'description':'La administradora puede ver todas. Los usuarios ordinarios eligen una sede en su bienvenida.'}),
         ('Acciones permitidas', {'fields': ('puede_consultar','puede_validar','puede_capturar','puede_finalizar','puede_cancelar','puede_descargar')}),
         ('Permisos específicos (opcional)', {'fields': ('personalizar_permisos','permisos_personalizados'),
@@ -482,3 +482,15 @@ class OfertaComunitariaAdmin(admin.ModelAdmin):
     list_display = ('actividad', 'sede', 'responsable', 'dias', 'horario_texto')
     list_filter = ('sede', 'actividad')
     search_fields = ('actividad__nombre', 'responsable')
+
+
+class SalaEstanciaInline(admin.TabularInline):
+    model=SalaEstancia
+    extra=0
+
+
+@admin.register(ControlEstancia)
+class ControlEstanciaAdmin(admin.ModelAdmin):
+    list_display=('sede','cupos_confirmados','recepcion_pausada','actualizado')
+    readonly_fields=('actualizado',)
+    inlines=(SalaEstanciaInline,)
